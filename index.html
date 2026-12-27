@@ -1,0 +1,83 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Коран: занятия</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f0;--card:#fff;--ink:#10271f;--mute:#5d746b;--acc:#0f6b52;--on:#fff;--line:#d3e0d9;--gold:#9a6f17}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1714;--card:#13231e;--ink:#e6f0eb;--mute:#93aba1;--acc:#52c29d;--on:#06150f;--line:#24392f;--gold:#dcb461}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui;padding:env(safe-area-inset-top) 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;margin-inline:auto}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
+.p{background:var(--acc);color:var(--on);border:0}
+.c{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;border:1px solid var(--line)}
+.big{border-top:6px solid var(--acc)}.big.r{border-top-color:var(--gold)}
+.ar{font-family:'Amiri Quran','Geeza Pro',serif;font-size:32px;line-height:2.2;direction:rtl;text-align:right}
+.w{display:inline-block;padding:0 4px;cursor:pointer;border-radius:8px}.w:focus,.w:active{background:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.m{color:var(--mute);font-size:14px}.hide{filter:blur(9px);user-select:none}
+progress{width:100%;accent-color:var(--acc)}h1,h2{line-height:1.2}
+</style></head><body><main id="app">Загрузка…</main><script>
+const $=s=>document.querySelector(s),app=$('#app'),API='https://api.quran.com/api/v4';
+let S={st:{},rd:{},last:{h:'86:1',r:'107:1'},cur:{h:86,r:107},rv:{},cards:{},next:{h:'',r:''}};
+try{Object.assign(S,JSON.parse(localStorage.q||'{}'))}catch(e){}
+const save=()=>{try{localStorage.q=JSON.stringify(S)}catch(e){alert('Память заполнена, прогресс не сохранён')}};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plain=h=>new DOMParser().parseFromString(String(h).replace(/<sup.*?<\/sup>/g,'').replace(/<\/(p|h\d)>|<br\/?>/g,'\n'),'text/html').body.textContent;
+const today=(n=0)=>{const d=new Date(Date.now()+n*864e5);return d.toLocaleDateString('sv')};
+let DB;const db=()=>DB||=new Promise((ok,no)=>{const r=indexedDB.open('quran',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=no});
+async function idb(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('k',mode),r=fn(t.objectStore('k'));t.oncomplete=()=>ok(r.result);t.onerror=no})}
+const get=k=>idb('readonly',s=>s.get(k)),put=(k,v)=>idb('readwrite',s=>s.put(v,k));
+async function cached(k,url,f){let v=await get(k);if(v)return v;const r=await fetch(API+url);if(!r.ok)throw Error(r.status);v=f(await r.json());await put(k,v);return v}
+async function resId(type,re){return cached('id:'+type,'/resources/'+type,j=>{const x=j[type].find(t=>t.language_name=='russian'&&re.test(t.name+t.author_name+t.slug));if(!x)throw Error('источник не найден');return x.id})}
+const chapters=()=>cached('ch','/chapters?language=ru',j=>j.chapters.filter(c=>c.id>=78).map(c=>({id:c.id,n:c.name_simple,ar:c.name_arabic,len:c.verses_count})));
+async function verses(n){const t=await resId('translations',/kuliev|кулиев/i);return cached('s:'+n,`/verses/by_chapter/${n}?per_page=50&words=true&word_fields=text_uthmani&fields=text_uthmani&language=ru&translations=${t}`,j=>j.verses.map(v=>({k:v.verse_key,a:v.text_uthmani,t:plain(v.translations[0].text),w:v.words.filter(w=>w.char_type_name=='word').map(w=>({a:w.text_uthmani,t:w.translation?.text,au:w.audio_url,p:w.position}))})))}
+const player=new Audio();let queue=[],qi=0,reciter='Alafasy_128kbps';
+const url=k=>{const[s,a]=k.split(':');return`https://everyayah.com/data/${reciter}/${s.padStart(3,'0')}${a.padStart(3,'0')}.mp3`};
+function play(list){queue=list;qi=0;next()}
+function next(){if(qi>=queue.length)return;player.src=queue[qi++];player.play().catch(()=>alert('Нет звука: проверьте интернет'))}
+player.onended=next;
+const STAT=['Не выучено','Изучаю','Выучено','Повторить'];
+const count=(n,m)=>Object.keys(m=='h'?S.st:S.rd).filter(k=>k.startsWith(n+':')&&(m=='r'||S.st[k]==2)).length;
+async function home(){player.pause();const ch=await chapters(),total=ch.reduce((a,c)=>a+c.len,0);
+const card=(m,title,sub)=>{const c=ch.find(x=>x.id==S.cur[m]),done=ch.reduce((a,x)=>a+count(x.id,m),0);return`<div class="c big ${m=='r'?'r':''}"><h2>${title}</h2><p class="m">${sub}</p><p>${c.n}, последний аят ${esc(S.last[m])}</p><progress max="${total}" value="${done}"></progress><p class="m">${done} из ${total} аятов 30-го джуза</p><div class="row"><button class="p" onclick="open_('${m}',${c.id})">Продолжить обучение</button></div><label class="m">Следующее занятие <input type="date" value="${S.next[m]}" onchange="S.next['${m}']=this.value;save()"></label><div class="row"><select aria-label="Другая сура" onchange="open_('${m}',+this.value)"><option>Другая сура</option>${ch.map(x=>`<option value="${x.id}">${x.id}. ${x.n}</option>`).join('')}</select></div></div>`};
+const due=Object.entries(S.rv).sort((a,b)=>a[1].d.localeCompare(b[1].d));
+app.innerHTML=`<h1>30-й джуз</h1>${card('h','Хифз','Заучивание')}${card('r','Чтение и тафсир','Текст, перевод, грамматика и понимание')}
+<div class="c"><h2>Повторения</h2>${due.map(([n,r])=>`<div class="row"><button onclick="open_('h',${n})">${ch.find(x=>x.id==n).n}</button><span class="m">${r.d<=today()?'сегодня':r.d}</span></div>`).join('')||'<p class="m">Отметьте суру выученной, и она появится здесь.</p>'}</div>
+<div class="row"><button onclick="pages()">Мои учебные страницы</button><button onclick="cards()">Карточки (${Object.keys(S.cards).length})</button><button onclick="exp()">Экспорт прогресса</button></div>`}
+let V=[],mode='h',sura=0,hidden=false;
+async function open_(m,n){mode=m;sura=n;hidden=false;S.cur[m]=n;if(!S.last[m].startsWith(n+':'))S.last[m]=n+':1';save();app.textContent='Загрузка…';try{V=await verses(n);await render()}catch(e){fail(e)}}
+const fail=e=>app.innerHTML=`<p>Не удалось загрузить данные (${esc(e.message)}). При первом открытии суры нужен интернет.</p><button onclick="location.reload()">Повторить</button>`;
+async function render(){const c=(await chapters()).find(x=>x.id==sura),h=mode=='h';
+const opts=V.map((v,i)=>`<option value="${i}">${i+1}</option>`).join('');
+app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>${c.n}</b><span class="ar">${c.ar}</span></div>
+<div class="c"><div class="row"><select onchange="reciter=this.value" id="rc">${[['Alafasy_128kbps','Аль-Афаси'],['Husary_128kbps','Аль-Хусари'],['Minshawy_Murattal_128kbps','Аль-Миншави'],['Abdul_Basit_Murattal_192kbps','Абдуль-Басит']].map(([v,n])=>`<option value="${v}" ${v==reciter?'selected':''}>${n}</option>`).join('')}</select></div>
+<div class="row">с <select id="a">${opts}</select> по <select id="b">${opts}</select> повторов <input id="n" type="number" min="1" max="50" value="1" style="width:4em"></div>
+<div class="row"><button class="p" onclick="range()">Слушать</button><button onclick="player.pause();queue=[]">Стоп</button><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hidden=!hidden;render()">${hidden?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button></div>
+${h?`<div class="row"><button onclick="sura_()">Вся сура выучена / повторена</button></div>`:''}</div>
+${V.map((v,i)=>`<div class="c" id="v${i}"><div class="m">Аят ${v.k}${S.last[mode]==v.k?', вы здесь':''}</div>
+<div class="ar">${h?(hidden?`<span>${esc(v.w.slice(0,2).map(w=>w.a).join(' '))}</span> <span class="hide" onclick="this.classList.toggle('hide')">${esc(v.w.slice(2).map(w=>w.a).join(' ')||'۝')}</span>`:esc(v.a)):v.w.map((w,j)=>`<span class="w" tabindex="0" onclick="word(${i},${j})">${esc(w.a)}</span>`).join(' ')}</div>
+${h?'':`<p class="${hidden?'hide':''}" onclick="this.classList.remove('hide')">${esc(v.t)}</p>`}
+<div class="row"><button onclick="S.last[mode]='${v.k}';save();play(Array(+$('#n').value||1).fill(url('${v.k}')))">▶ Аят</button>
+${h?`<select onchange="S.st['${v.k}']=+this.value;S.last.h='${v.k}';save()">${STAT.map((s,x)=>`<option value="${x}" ${(S.st[v.k]||0)==x?'selected':''}>${s}</option>`).join('')}</select><button onclick="rec(this)">Записать себя</button>`
+:`<button onclick="S.rd['${v.k}']=1;S.last.r='${v.k}';save();render()">${S.rd[v.k]?'Разобран ✓':'Отметить разобранным'}</button><button onclick="tafsir(${i})">Тафсир</button>`}</div><div id="x${i}"></div></div>`).join('')}`}
+function range(){const a=+$('#a').value,b=Math.max(a,+$('#b').value),l=V.slice(a,b+1).map(v=>url(v.k));play(Array(+$('#n').value||1).fill(l).flat())}
+function sura_(){V.forEach(v=>S.st[v.k]=2);const r=S.rv[sura],n=r?Math.min(r.n+1,4):0;S.rv[sura]={n,d:today([1,3,7,14,30][n])};save();render()}
+const PG=[25,39,59,69,88,93,109,124,146,156,171,186,210,220,226,234,241,252,255,268,276,284,291,296,301,307,314,319,321,326,331,335,339,344,349,352,355,357];
+let pdf,pg;async function book(){player.pause();const f=await get('book');
+if(!f){app.innerHTML=`<button onclick="render()">Назад</button><p>Выберите файл книги «Тафсир джуз Амма». Он сохранится только на этом телефоне.</p><input type="file" accept="application/pdf" onchange="put('book',this.files[0]).then(book).catch(()=>alert('Не удалось сохранить файл'))">`;return}
+app.textContent='Открываю книгу…';try{if(!pdf){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise}pg=PG[sura-78];await show()}catch(e){app.innerHTML=`<button onclick="render()">Назад</button><p>Книга не открылась: ${esc(e.message)}</p>`}}
+async function show(){pg=Math.min(Math.max(pg,1),pdf.numPages);const p=await pdf.getPage(pg),vp=p.getViewport({scale:2.5}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width='100%';c.style.background='#fff';await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+app.innerHTML=`<div class="row"><button onclick="render()">К суре</button><button onclick="pg--;show()">Предыдущая</button><button class="p" onclick="pg++;show()">Следующая</button><span class="m">стр. ${pg}</span></div>`;app.append(c)}
+let cw;function word(i,j){const v=V[i],w=cw=v.w[j];$('#x'+i).innerHTML=`<div class="c"><div class="ar">${esc(w.a)}</div><p>${esc(w.t||'нет перевода')}</p><p class="m">Значение в аяте: ${esc(v.t)}</p><div class="row"><button onclick="play(['https://audio.qurancdn.com/'+cw.au])">▶ Слово</button><a href="https://corpus.quran.com/wordmorphology.jsp?location=(${v.k}:${w.p})" target="_blank">Корень и грамматика (англ.)</a><button onclick="S.cards[cw.a]=cw.t;save();this.textContent='В карточках ✓'">В карточки</button></div></div>`}
+async function tafsir(i){const x=$('#x'+i),k=V[i].k;x.textContent='Загрузка…';try{const id=await resId('tafsirs',/sa.?a?di|саади/i);const t=await cached('t:'+k,`/tafsirs/${id}/by_ayah/${k}`,j=>plain(j.tafsir.text));x.innerHTML=`<p style="white-space:pre-wrap">${esc(t)}</p><p class="m">Тафсир ас-Саади, источник: Quran.com</p>`}catch(e){x.textContent='Тафсир не загрузился: '+e.message}}
+let mr;async function rec(b){if(mr?.state=='recording'){mr.stop();return}try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());b.textContent='Записать заново';const a=document.createElement('audio');a.controls=true;a.src=URL.createObjectURL(new Blob(ch,{type:mr.mimeType}));b.closest('.c').lastElementChild.replaceChildren('Ваша запись (сравните с чтецом)',a)};mr.start();b.textContent='Остановить запись'}catch(e){alert('Нет доступа к микрофону')}}
+async function pages(){const l=await get('pages')||[];app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>Учебные страницы</b></div><input type="file" accept="image/*,application/pdf" multiple onchange="add(this.files)">${l.map((p,i)=>{const u=URL.createObjectURL(p.f);return`<div class="c"><p class="m">${esc(p.f.name)}, ${p.d}</p>${p.f.type.startsWith('image')?`<img src="${u}" style="width:100%">`:`<a href="${u}" target="_blank">Открыть PDF</a>`}<div class="row"><button onclick="del(${i},this)">Удалить</button></div></div>`}).join('')}`}
+async function add(files){const l=await get('pages')||[];for(const f of files)l.push({f,d:today()});await put('pages',l);pages()}
+async function del(i,b){if(b.textContent=='Удалить'){b.textContent='Точно удалить';return}const l=await get('pages');l.splice(i,1);await put('pages',l);pages()}
+let deck=[],di=0;function cards(){deck=Object.keys(S.cards).sort(()=>Math.random()-.5);di=0;card_()}
+function card_(){const w=deck[di];app.innerHTML=`<button onclick="home()">Назад</button>${w?`<div class="c"><div class="ar">${esc(w)}</div><p class="hide" onclick="this.classList.remove('hide')">${esc(S.cards[w])}</p><div class="row"><button class="p" onclick="di++;card_()">Дальше</button><button onclick="delete S.cards[deck[di]];save();di++;card_()">Знаю, убрать</button></div></div>`:'<p>Карточек больше нет. Добавляйте слова, нажимая на них в разделе чтения.</p>'}`}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='quran-progress.json';a.click()}
+home().catch(fail);verses(86).then(()=>verses(107)).catch(()=>{});
+navigator.serviceWorker?.register('sw.js');navigator.storage?.persist?.();
+</script></body></html>
