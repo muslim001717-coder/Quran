@@ -44,7 +44,7 @@ const card=(m,title,sub)=>{const c=ch.find(x=>x.id==S.cur[m]),done=ch.reduce((a,
 const due=Object.entries(S.rv).sort((a,b)=>a[1].d.localeCompare(b[1].d));
 app.innerHTML=`<h1>30-й джуз</h1>${card('h','Хифз','Заучивание')}${card('r','Чтение и тафсир','Текст, перевод, грамматика и понимание')}
 <div class="c"><h2>Повторения</h2>${due.map(([n,r])=>`<div class="row"><button onclick="open_('h',${n})">${ch.find(x=>x.id==n).n}</button><span class="m">${r.d<=today()?'сегодня':r.d}</span></div>`).join('')||'<p class="m">Отметьте суру выученной, и она появится здесь.</p>'}</div>
-<div class="row"><button onclick="pages()">Мои учебные страницы</button><button onclick="cards()">Карточки (${Object.keys(S.cards).length})</button><button onclick="exp()">Экспорт прогресса</button></div>`}
+<div class="row"><button onclick="pages()">Мои учебные страницы</button><button onclick="cards()">Карточки (${Object.keys(S.cards).length})</button><button class="p" onclick="lesson()">Урок по учебнику</button><button onclick="exp()">Экспорт прогресса</button></div>`}
 let V=[],mode='h',sura=0,hidden=false;
 async function open_(m,n){mode=m;sura=n;hidden=false;S.cur[m]=n;if(!S.last[m].startsWith(n+':'))S.last[m]=n+':1';save();app.textContent='Загрузка…';try{V=await verses(n);await render()}catch(e){fail(e)}}
 const fail=e=>app.innerHTML=`<p>Не удалось загрузить данные (${esc(e.message)}). При первом открытии суры нужен интернет.</p><button onclick="location.reload()">Повторить</button>`;
@@ -69,6 +69,17 @@ if(!f){app.innerHTML=`<button onclick="render()">Назад</button><p>Выбе�
 app.textContent='Открываю книгу…';try{if(!pdf){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise}pg=PG[sura-78];await show()}catch(e){app.innerHTML=`<button onclick="render()">Назад</button><p>Книга не открылась: ${esc(e.message)}</p>`}}
 async function show(){pg=Math.min(Math.max(pg,1),pdf.numPages);const p=await pdf.getPage(pg),vp=p.getViewport({scale:2.5}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width='100%';c.style.background='#fff';await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
 app.innerHTML=`<div class="row"><button onclick="render()">К суре</button><button onclick="pg--;show()">Предыдущая</button><button class="p" onclick="pg++;show()">Следующая</button><span class="m">стр. ${pg}</span></div>`;app.append(c)}
+let lm=0;async function lesson(){const L=await get('lesson');S.lsn||={};
+if(!L){app.innerHTML=`<button onclick="home()">Назад</button><p>Выберите файл урока (lesson-maun.json).</p><input type="file" accept=".json,application/json" onchange="imp(this.files[0])">`;return}
+app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>${esc(L.title)}</b></div><div class="row">${['Разбор','Без перевода','С русского'].map((n,i)=>`<button class="${lm==i?'p':''}" onclick="lm=${i};lesson()">${n}</button>`).join('')}</div>
+<p class="m">Выучено ${L.s.filter(x=>S.lsn[x[0]]).length} из ${L.s.length}. Размытую строку можно открыть нажатием.</p>
+${L.s.map((x,i)=>`<div class="c"><div class="ar ${lm==2?'hide':''}" onclick="this.classList.remove('hide')">${esc(x[0])}</div><p class="${lm==1?'hide':''}" onclick="this.classList.remove('hide')">${esc(x[1])}</p><div class="row"><button onclick="say(${i})">▶ Слушать</button><button onclick="learn(${i})">${S.lsn[x[0]]?'Выучено ✓':'Выучил'}</button></div></div>`).join('')}
+<div class="c"><h2>Слова</h2>${L.w.map((w,i)=>`<div class="row"><span class="ar" style="font-size:26px">${esc(w[0])}</span><span>${esc(w[1])}</span><button onclick="card(${i},this)">В карточки</button></div>`).join('')}<div class="row"><input id="ka" placeholder="Своё слово" dir="rtl"><input id="kr" placeholder="Перевод"><button onclick="own()">Добавить</button></div></div>`;window.L=L}
+async function imp(f){try{const j=JSON.parse(await f.text());if(!j.s||!j.w)throw 0;await put('lesson',j);lesson()}catch(e){alert('Это не файл урока')}}
+function say(i){player.pause();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(L.s[i][0]);u.lang='ar-SA';u.rate=.8;speechSynthesis.speak(u)}
+function learn(i){const k=L.s[i][0],y=scrollY;S.lsn[k]=!S.lsn[k];save();lesson().then(()=>scrollTo(0,y))}
+function card(i,b){S.cards[L.w[i][0]]=L.w[i][1];save();b.textContent='Добавлено ✓'}
+function own(){const a=$('#ka').value.trim(),r=$('#kr').value.trim();if(a&&r){S.cards[a]=r;save();$('#ka').value=$('#kr').value=''}}
 let cw;function word(i,j){const v=V[i],w=cw=v.w[j];$('#x'+i).innerHTML=`<div class="c"><div class="ar">${esc(w.a)}</div><p>${esc(w.t||'нет перевода')}</p><p class="m">Значение в аяте: ${esc(v.t)}</p><div class="row"><button onclick="play(['https://audio.qurancdn.com/'+cw.au])">▶ Слово</button><a href="https://corpus.quran.com/wordmorphology.jsp?location=(${v.k}:${w.p})" target="_blank">Корень и грамматика (англ.)</a><button onclick="S.cards[cw.a]=cw.t;save();this.textContent='В карточках ✓'">В карточки</button></div></div>`}
 const U=['Обращение ко всякому, кто слышит. «Ад-дин» здесь означает воздаяние: речь о тех, кто отрицает воскрешение и расплату.',
 'Грубо, с силой отталкивает сироту и унижает его: в нём нет милости к тому, кто в ней нуждается.',
