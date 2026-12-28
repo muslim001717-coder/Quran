@@ -57,7 +57,7 @@ app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>$
 ${h?`<div class="row"><button onclick="sura_()">Вся сура выучена / повторена</button></div>`:''}</div>
 ${V.map((v,i)=>`<div class="c" id="v${i}"><div class="m">Аят ${v.k}${S.last[mode]==v.k?', вы здесь':''}</div>
 <div class="ar">${h?(hidden?`<span>${esc(v.w.slice(0,2).map(w=>w.a).join(' '))}</span> <span class="hide" onclick="this.classList.toggle('hide')">${esc(v.w.slice(2).map(w=>w.a).join(' ')||'۝')}</span>`:esc(v.a)):v.w.map((w,j)=>`<span class="w" tabindex="0" onclick="word(${i},${j})">${esc(w.a)}</span>`).join(' ')}</div>
-${h?'':`<p class="${hidden?'hide':''}" onclick="this.classList.remove('hide')">${esc(v.t)}</p>`}
+<p class="${!h&&hidden?'hide':''}" onclick="this.classList.remove('hide')">${esc(v.t)}</p>
 <div class="row"><button onclick="S.last[mode]='${v.k}';save();play(Array(+$('#n').value||1).fill(url('${v.k}')))">▶ Аят</button>
 ${h?`<select onchange="S.st['${v.k}']=+this.value;S.last.h='${v.k}';save()">${STAT.map((s,x)=>`<option value="${x}" ${(S.st[v.k]||0)==x?'selected':''}>${s}</option>`).join('')}</select><button onclick="rec(this)">Записать себя</button>`
 :`<button onclick="S.rd['${v.k}']=1;S.last.r='${v.k}';save();render()">${S.rd[v.k]?'Разобран ✓':'Отметить разобранным'}</button><button onclick="tafsir(${i})">Тафсир</button>`}</div><div id="x${i}"></div></div>`).join('')}`}
