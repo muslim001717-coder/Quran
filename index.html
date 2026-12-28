@@ -56,11 +56,12 @@ app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>$
 <div class="row"><button class="p" onclick="range()">Слушать</button><button onclick="player.pause();queue=[]">Стоп</button><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hid=!hid;render()">${hid?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button>${h?`<button onclick="trh=!trh;render()">${trh?'Показать':'Скрыть'} перевод</button>`:''}</div>
 ${h?`<div class="row"><button onclick="sura_()">Вся сура выучена / повторена</button></div>`:''}</div>
 ${V.map((v,i)=>`<div class="c" id="v${i}"><div class="m">Аят ${v.k}${S.last[mode]==v.k?', вы здесь':''}</div>
-<div class="ar">${h?(hid?`<span>${esc(v.w.slice(0,2).map(w=>w.a).join(' '))}</span> <span class="hide" onclick="this.classList.toggle('hide')">${esc(v.w.slice(2).map(w=>w.a).join(' ')||'۝')}</span>`:esc(v.a)):v.w.map((w,j)=>`<span class="w" tabindex="0" onclick="word(${i},${j})">${esc(w.a)}</span>`).join(' ')}</div>
+<div class="ar">${h?`<span id="t${i}" class="${hid?'hide':''}" onclick="eye(${i},false)">${esc(v.a)}</span>`:v.w.map((w,j)=>`<span class="w" tabindex="0" onclick="word(${i},${j})">${esc(w.a)}</span>`).join(' ')}</div>
 <p class="${(h?trh:hid)?'hide':''}" onclick="this.classList.remove('hide')">${esc(v.t)}</p>
 <div class="row"><button onclick="S.last[mode]='${v.k}';save();play(Array(+$('#n').value||1).fill(url('${v.k}')))">▶ Аят</button>
-${h?`<select onchange="S.st['${v.k}']=+this.value;S.last.h='${v.k}';save()">${STAT.map((s,x)=>`<option value="${x}" ${(S.st[v.k]||0)==x?'selected':''}>${s}</option>`).join('')}</select><button onclick="rec(this)">Записать себя</button>`
+${h?`<select onchange="S.st['${v.k}']=+this.value;S.last.h='${v.k}';save()">${STAT.map((s,x)=>`<option value="${x}" ${(S.st[v.k]||0)==x?'selected':''}>${s}</option>`).join('')}</select><button id="e${i}" onclick="eye(${i})">${hid?'Показать':'Скрыть'} аят</button><button onclick="rec(this)">Записать себя</button>`
 :`<button onclick="S.rd['${v.k}']=1;S.last.r='${v.k}';save();render()">${S.rd[v.k]?'Разобран ✓':'Отметить разобранным'}</button><button onclick="tafsir(${i})">Тафсир</button>`}</div><div id="x${i}"></div></div>`).join('')}`}
+function eye(i,on){const t=$('#t'+i);on=t.classList.toggle('hide',on);$('#e'+i).textContent=(on?'Показать':'Скрыть')+' аят'}
 function range(){const a=+$('#a').value,b=Math.max(a,+$('#b').value),l=V.slice(a,b+1).map(v=>url(v.k));play(Array(+$('#n').value||1).fill(l).flat())}
 function sura_(){V.forEach(v=>S.st[v.k]=2);const r=S.rv[sura],n=r?Math.min(r.n+1,4):0;S.rv[sura]={n,d:today([1,3,7,14,30][n])};save();render()}
 const PG=[25,39,59,69,88,93,109,124,146,156,171,186,210,220,226,234,241,252,255,268,276,284,291,296,301,307,314,319,321,326,331,335,339,344,349,352,355,357];
