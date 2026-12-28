@@ -45,19 +45,19 @@ const due=Object.entries(S.rv).sort((a,b)=>a[1].d.localeCompare(b[1].d));
 app.innerHTML=`<h1>30-й джуз</h1>${card('h','Хифз','Заучивание')}${card('r','Чтение и тафсир','Текст, перевод, грамматика и понимание')}
 <div class="c"><h2>Повторения</h2>${due.map(([n,r])=>`<div class="row"><button onclick="open_('h',${n})">${ch.find(x=>x.id==n).n}</button><span class="m">${r.d<=today()?'сегодня':r.d}</span></div>`).join('')||'<p class="m">Отметьте суру выученной, и она появится здесь.</p>'}</div>
 <div class="row"><button onclick="pages()">Мои учебные страницы</button><button onclick="cards()">Карточки (${Object.keys(S.cards).length})</button><button class="p" onclick="lesson()">Урок по учебнику</button><button onclick="exp()">Экспорт прогресса</button></div>`}
-let V=[],mode='h',sura=0,hidden=false;
-async function open_(m,n){mode=m;sura=n;hidden=false;S.cur[m]=n;if(!S.last[m].startsWith(n+':'))S.last[m]=n+':1';save();app.textContent='Загрузка…';try{V=await verses(n);await render()}catch(e){fail(e)}}
+let trh=false,V=[],mode='h',sura=0,hid=false;
+async function open_(m,n){mode=m;sura=n;hid=false;S.cur[m]=n;if(!S.last[m].startsWith(n+':'))S.last[m]=n+':1';save();app.textContent='Загрузка…';try{V=await verses(n);await render()}catch(e){fail(e)}}
 const fail=e=>app.innerHTML=`<p>Не удалось загрузить данные (${esc(e.message)}). При первом открытии суры нужен интернет.</p><button onclick="location.reload()">Повторить</button>`;
 async function render(){const c=(await chapters()).find(x=>x.id==sura),h=mode=='h';
 const opts=V.map((v,i)=>`<option value="${i}">${i+1}</option>`).join('');
 app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>${c.n}</b><span class="ar">${c.ar}</span></div>
 <div class="c"><div class="row"><select onchange="reciter=this.value" id="rc">${[['Alafasy_128kbps','Аль-Афаси'],['Husary_128kbps','Аль-Хусари'],['Minshawy_Murattal_128kbps','Аль-Миншави'],['Abdul_Basit_Murattal_192kbps','Абдуль-Басит']].map(([v,n])=>`<option value="${v}" ${v==reciter?'selected':''}>${n}</option>`).join('')}</select></div>
 <div class="row">с <select id="a">${opts}</select> по <select id="b">${opts.replace(`value="${V.length-1}"`,`value="${V.length-1}" selected`)}</select> повторов <input id="n" type="number" min="1" max="50" value="1" style="width:4em"></div>
-<div class="row"><button class="p" onclick="range()">Слушать</button><button onclick="player.pause();queue=[]">Стоп</button><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hidden=!hidden;render()">${hidden?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button></div>
+<div class="row"><button class="p" onclick="range()">Слушать</button><button onclick="player.pause();queue=[]">Стоп</button><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hid=!hid;render()">${hid?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button>${h?`<button onclick="trh=!trh;render()">${trh?'Показать':'Скрыть'} перевод</button>`:''}</div>
 ${h?`<div class="row"><button onclick="sura_()">Вся сура выучена / повторена</button></div>`:''}</div>
 ${V.map((v,i)=>`<div class="c" id="v${i}"><div class="m">Аят ${v.k}${S.last[mode]==v.k?', вы здесь':''}</div>
-<div class="ar">${h?(hidden?`<span>${esc(v.w.slice(0,2).map(w=>w.a).join(' '))}</span> <span class="hide" onclick="this.classList.toggle('hide')">${esc(v.w.slice(2).map(w=>w.a).join(' ')||'۝')}</span>`:esc(v.a)):v.w.map((w,j)=>`<span class="w" tabindex="0" onclick="word(${i},${j})">${esc(w.a)}</span>`).join(' ')}</div>
-<p class="${!h&&hidden?'hide':''}" onclick="this.classList.remove('hide')">${esc(v.t)}</p>
+<div class="ar">${h?(hid?`<span>${esc(v.w.slice(0,2).map(w=>w.a).join(' '))}</span> <span class="hide" onclick="this.classList.toggle('hide')">${esc(v.w.slice(2).map(w=>w.a).join(' ')||'۝')}</span>`:esc(v.a)):v.w.map((w,j)=>`<span class="w" tabindex="0" onclick="word(${i},${j})">${esc(w.a)}</span>`).join(' ')}</div>
+<p class="${(h?trh:hid)?'hide':''}" onclick="this.classList.remove('hide')">${esc(v.t)}</p>
 <div class="row"><button onclick="S.last[mode]='${v.k}';save();play(Array(+$('#n').value||1).fill(url('${v.k}')))">▶ Аят</button>
 ${h?`<select onchange="S.st['${v.k}']=+this.value;S.last.h='${v.k}';save()">${STAT.map((s,x)=>`<option value="${x}" ${(S.st[v.k]||0)==x?'selected':''}>${s}</option>`).join('')}</select><button onclick="rec(this)">Записать себя</button>`
 :`<button onclick="S.rd['${v.k}']=1;S.last.r='${v.k}';save();render()">${S.rd[v.k]?'Разобран ✓':'Отметить разобранным'}</button><button onclick="tafsir(${i})">Тафсир</button>`}</div><div id="x${i}"></div></div>`).join('')}`}
