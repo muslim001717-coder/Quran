@@ -52,7 +52,7 @@ async function render(){const c=(await chapters()).find(x=>x.id==sura),h=mode=='
 const opts=V.map((v,i)=>`<option value="${i}">${i+1}</option>`).join('');
 app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>${c.n}</b><span class="ar">${c.ar}</span></div>
 <div class="c"><div class="row"><select onchange="reciter=this.value" id="rc">${[['Alafasy_128kbps','Аль-Афаси'],['Husary_128kbps','Аль-Хусари'],['Minshawy_Murattal_128kbps','Аль-Миншави'],['Abdul_Basit_Murattal_192kbps','Абдуль-Басит']].map(([v,n])=>`<option value="${v}" ${v==reciter?'selected':''}>${n}</option>`).join('')}</select></div>
-<div class="row">с <select id="a">${opts}</select> по <select id="b">${opts}</select> повторов <input id="n" type="number" min="1" max="50" value="1" style="width:4em"></div>
+<div class="row">с <select id="a">${opts}</select> по <select id="b">${opts.replace(`value="${V.length-1}"`,`value="${V.length-1}" selected`)}</select> повторов <input id="n" type="number" min="1" max="50" value="1" style="width:4em"></div>
 <div class="row"><button class="p" onclick="range()">Слушать</button><button onclick="player.pause();queue=[]">Стоп</button><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hidden=!hidden;render()">${hidden?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button></div>
 ${h?`<div class="row"><button onclick="sura_()">Вся сура выучена / повторена</button></div>`:''}</div>
 ${V.map((v,i)=>`<div class="c" id="v${i}"><div class="m">Аят ${v.k}${S.last[mode]==v.k?', вы здесь':''}</div>
