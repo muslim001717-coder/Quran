@@ -223,6 +223,7 @@ test('manual change from secured to Studying clears the secure streak', () => {
     today: () => '2026-12-31',
     save: () => {},
     schedule: () => {},
+    dueDate: () => '2027-01-21',
     span: l => l.length ? (Date.parse(l.at(-1))-Date.parse(l[0]))/86400000 : 0,
   };
   vm.runInNewContext(html.slice(secStart, secEnd) + '\n' + html.slice(manStart, manEnd) +
@@ -243,6 +244,7 @@ function runDayPlan(state, day) {
     S: state,
     today: () => day,
     dueKeys: () => Object.keys(state.chk || {}).filter(k => state.chk[k].due && state.chk[k].due <= day),
+    isDue: k => { const d = state.chk?.[k]?.due || state.plan?.[k]; return !!d && d <= day; },
     isNew: k => !state.chk?.[k] && !state.plan?.[k] && (state.st[k] || 0) < 2,
     seen: k => !!state.log?.[k]?.some(h => h.d === day),
     secured: () => false,
@@ -331,6 +333,8 @@ test('statistics use the latest journal date, including early checks', async () 
     M: {},
     totals: () => '',
     name: undefined,
+    gradeEvents: l => (l || []).filter(h => h.type !== 'manual'),
+    progressAudit: () => [],
   };
   vm.runInNewContext(html.slice(start, end), ctx);
   await ctx.stats();
@@ -341,7 +345,7 @@ test('statistics use the latest journal date, including early checks', async () 
 
 
 function runRetention(logs) {
-  const start = html.indexOf('function retentionSummary(');
+  const start = html.indexOf('function gradeEvents(');
   const end = html.indexOf('\nfunction totals()', start);
   if (start < 0 || end < 0) throw new Error('Cannot locate retentionSummary()');
   const ctx = {};
