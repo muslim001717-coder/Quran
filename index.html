@@ -238,7 +238,7 @@ if(x&&x.e!==undefined&&x.e!==grades.filter(h=>h.g>1).length)issues.push({k,field
 let seen=new Set(),last=null;
 for(const h of grades){if(!h.d)continue;const first=!seen.has(h.d);seen.add(h.d);if(h.g>1||(first&&(!h.plan||h.d>=h.plan)))last=h}
 const action=all.at(-1);if(action?.type==='manual'){if(st?.[k]!==action.st)issues.push({k,field:'Ручной статус',stored:st?.[k],actual:action.st})}
-else if(last&&x&&x.g!==last.g)issues.push({k,field:'Последняя оценка',stored:x.g,actual:last.g);
+else if(last&&x&&x.g!==last.g)issues.push({k,field:'Последняя оценка',stored:x.g,actual:last.g});
 if(last&&x&&x.d!==last.d)issues.push({k,field:'Дата оценки',stored:x.d,actual:last.d});
 if(last&&action?.type!=='manual'&&st?.[k]!==undefined){const expected=last.g===0||last.g===1?2:last.g===2?3:0;if(st[k]!==expected)issues.push({k,field:'Статус',stored:st[k],actual:expected})}
 }
