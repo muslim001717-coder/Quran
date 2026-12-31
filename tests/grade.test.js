@@ -307,3 +307,34 @@ test('a previously secured verse must rebuild three-day-separated successes afte
   vm.runInNewContext(secureSource + '\nthis.isSecured = secured;', ctx);
   assert.equal(ctx.isSecured('86:1'), true);
 });
+
+test('statistics use the latest journal date, including early checks', async () => {
+  const start = html.indexOf('async function stats()');
+  const end = html.indexOf('\nasync function pages()', start);
+  const ctx = {
+    S: {
+      chk: {'86:1': {g:0,d:'2026-12-30',e:0,n:2,due:'2027-01-07',ok:['2026-12-30']}},
+      log: {'86:1': [
+        {d:'2026-12-30',g:0,due:'2027-01-07'},
+        {d:'2027-01-03',g:0,due:'2027-01-07'},
+      ]},
+      st: {'86:1':2}, hist: {},
+    },
+    app: {innerHTML:''},
+    stopRec: () => {},
+    chapters: async () => [{id:86,n:'Ан-Наба'}],
+    dueKeys: () => [],
+    today: () => '2027-01-03',
+    secured: () => false,
+    level: () => 'Выучено',
+    G: ['Отлично','Хорошо','Повторить','Не выучено'],
+    M: {},
+    totals: () => '',
+    name: undefined,
+  };
+  vm.runInNewContext(html.slice(start, end), ctx);
+  await ctx.stats();
+  assert.match(ctx.app.innerHTML, /Проверено аятов: 1/);
+  assert.match(ctx.app.innerHTML, /Всего проверок: 2/);
+  assert.match(ctx.app.innerHTML, /Последняя проверка: 2027-01-03/);
+});
