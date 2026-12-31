@@ -142,7 +142,7 @@ out.chk[k]={...b,...a,...latest,n:Math.max(log.length,a.n||0,b.n||0),e:Math.max(
 if(last){out.chk[k].g=last.g;out.chk[k].d=last.d;if(last.due!==undefined)out.chk[k].due=last.due;else delete out.chk[k].due}if(secureA||secureB){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=secureA?a.ok:b.ok;delete out.chk[k].due;delete out.plan[k]}
 else if(a.due&&b.due)out.chk[k].due=String(a.due)<=String(b.due)?a.due:b.due;
 }
-const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];
+const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];if(secureA||secureB)delete out.plan[k];
 }
 out.rd={...imp.rd,...cur.rd};
 out.hist=uniqBy([...(cur.hist||[]),...(imp.hist||[])]);
