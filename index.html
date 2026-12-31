@@ -126,23 +126,27 @@ function mergeData(j){
 const cur=S||{},imp=j||{},out={...cur,...imp};
 const uniqBy=l=>[...new Map(l.map(x=>[JSON.stringify(x),x])).values()];
 const keys=(...o)=>[...new Set(o.flatMap(x=>Object.keys(x||{})))];
+const spanDays=l=>l.length?(Date.parse(l.at(-1)+'T12:00:00')-Date.parse(l[0]+'T12:00:00'))/864e5:0;
 out.st={...imp.st,...cur.st};
 for(const k of keys(cur.st,imp.st)){const a=cur.st?.[k]??0,b=imp.st?.[k]??0,rank=v=>v==2?3:v==3?2:v==1?1:0;out.st[k]=rank(a)>=rank(b)?a:b}
 out.log={};out.chk={};out.plan={};
 for(const k of keys(cur.log,imp.log,cur.chk,imp.chk,cur.plan,imp.plan)){
 const log=uniqBy([...(cur.log?.[k]||[]),...(imp.log?.[k]||[])]).sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||((a.g>1?1:0)-(b.g>1?1:0)));
 if(log.length)out.log[k]=log;
-const a=cur.chk?.[k]||{},b=imp.chk?.[k]||{},latest=String(a.d||'')>=String(b.d||'')?a:b,secureA=cur.st?.[k]==2&&a.g==0&&a.ok?.length>=3&&span(a.ok)>=14,secureB=imp.st?.[k]==2&&b.g==0&&b.ok?.length>=3&&span(b.ok)>=14;
+const a=cur.chk?.[k]||{},b=imp.chk?.[k]||{},latest=String(a.d||'')>=String(b.d||'')?a:b,other=latest===a?b:a;
 if(Object.keys(a).length||Object.keys(b).length){
 const errors=log.filter(h=>h.g>1).length;
 let ok=[],lastDay='';
 for(const h of log){if(h.g>1)ok=[];else if(h.d&&h.d!==lastDay)ok.push(h.d);lastDay=h.d}
 const last=log[log.length-1];
-out.chk[k]={...b,...a,...latest,n:Math.max(log.length,a.n||0,b.n||0),e:Math.max(errors,a.e||0,b.e||0),ok:uniqBy(ok.map(d=>({d}))).map(x=>x.d)};
-if(last){out.chk[k].g=last.g;out.chk[k].d=last.d;if(last.due!==undefined)out.chk[k].due=last.due;else delete out.chk[k].due}if(secureA||secureB){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=secureA?a.ok:b.ok;delete out.chk[k].due;delete out.plan[k]}
-else if(a.due&&b.due)out.chk[k].due=String(a.due)<=String(b.due)?a.due:b.due;
+out.chk[k]={...b,...a,...latest,n:Math.max(log.length,a.n||0,b.n||0),e:Math.max(errors,a.e||0,b.e||0),ok};
+if(last){out.chk[k].g=last.g;out.chk[k].d=last.d}
+const due=latest.due||other.due||last?.due;
+if(due!==undefined)out.chk[k].due=due;else delete out.chk[k].due;
+const secured=out.st[k]==2&&last?.g===0&&ok.length>=3&&spanDays(ok)>=14;
+if(secured){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=ok;delete out.chk[k].due;delete out.plan[k]}
 }
-const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];if(secureA||secureB)delete out.plan[k];
+const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];
 }
 out.rd={...imp.rd,...cur.rd};
 out.hist=uniqBy([...(cur.hist||[]),...(imp.hist||[])]);
