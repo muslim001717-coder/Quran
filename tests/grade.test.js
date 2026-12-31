@@ -532,6 +532,36 @@ test('manual status remains authoritative after a later early success', () => {
   assert.equal(r.manual, true);
 });
 
+test('manual demotion clears a prior consolidation streak even after manual promotion back to Learned', () => {
+  const log = [
+    {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+    {type:'grade',d:'2026-12-08',g:0,effective:true,due:'2026-12-22',at:2},
+    {type:'grade',d:'2026-12-22',g:0,effective:true,due:'2027-01-21',at:3},
+    {type:'manual',st:1,d:'2026-12-23',g:0,gradeDate:'2026-12-22',run:0,ok:[],due:'2027-01-21',at:4},
+    {type:'manual',st:2,d:'2026-12-24',g:0,gradeDate:'2026-12-22',run:0,ok:[],due:'2027-01-21',at:5},
+  ];
+  const r = runRebuild(log);
+  assert.equal(r.st, 2);
+  assert.equal(r.chk.g, 0);
+  assert.equal(r.chk.run, 0);
+  assert.deepEqual(Array.from(r.chk.ok), []);
+  assert.equal(r.chk.ok.length >= 3, false);
+});
+
+test('manual reset to Not learned restores its manual grade and due date from the journal', () => {
+  const log = [
+    {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+    {type:'manual',st:0,d:'2026-12-09',g:3,gradeDate:'2026-12-01',run:0,ok:[],due:'2026-12-09',at:2},
+  ];
+  const r = runRebuild(log);
+  assert.equal(r.st, 0);
+  assert.equal(r.chk.g, 3);
+  assert.equal(r.chk.d, '2026-12-01');
+  assert.equal(r.chk.due, '2026-12-09');
+  assert.equal(r.chk.run, 0);
+  assert.deepEqual(Array.from(r.chk.ok), []);
+});
+
 test('rebuild preserves grade() run semantics when consecutive successful grades differ', () => {
   const log = [
     {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
