@@ -230,12 +230,12 @@ $('#dd').innerHTML=`<div class="c"><h2>${d}</h2>${sec('Повторить',x.pla
 function story(k){const x=S.chk?.[k];$('#st').innerHTML=`<p><b>Аят ${k}</b><br><span class="m">${level(k)}${x?.was?', был закреплён до '+x.was:''}. Проверок: ${x?.n||0}. Следующее повторение: ${dueDate(k)||'не задано'}</span></p>`+(S.log[k]||[]).slice().reverse().map(h=>`<p class="m">${h.d}: ${G[h.g]}, затем ${h.due}</p>`).join('')}
 function retentionSummary(logs){
 const votes=[],early=new Set();
-for(const l0 of Object.values(logs||{})){
+for(const [k,l0] of Object.entries(logs||{})){
 const l=(l0||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(Number.isFinite(a.at)&&Number.isFinite(b.at)?a.at-b.at:0));
 const firstByDay=new Map();
 for(const h of l){if(!h.d)continue;if(!firstByDay.has(h.d))firstByDay.set(h.d,h)}
 const eligible=[...firstByDay.values()].filter(h=>h.plan&&h.d>=h.plan).sort((a,b)=>String(a.d).localeCompare(String(b.d)));
-for(const h of firstByDay.values())if(h.plan&&h.d<h.plan)early.add(h.d+'|'+h.plan);
+for(const h of firstByDay.values())if(h.plan&&h.d<h.plan)early.add(k+'|'+h.d);
 if(eligible.length)votes.push(eligible.at(-1));
 }
 return {votes,early:early.size};
