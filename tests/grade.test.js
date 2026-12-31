@@ -320,7 +320,7 @@ test('statistics use the latest journal date, including early checks', async () 
         {d:'2026-12-30',g:0,due:'2027-01-07'},
         {d:'2027-01-03',g:0,due:'2027-01-07'},
       ]},
-      st: {'86:1':2}, hist: {},
+      st: {'86:1':2}, hist: [],
     },
     app: {innerHTML:''},
     stopRec: () => {},
