@@ -458,3 +458,59 @@ test('retention statistics ignore manual status events', () => {
   assert.equal(r.votes[0].d, '2026-12-07');
   assert.equal(r.early, 0);
 });
+
+
+function runRebuild(log, fallback = {}) {
+  const start = html.indexOf('function orderedLog(');
+  const end = html.indexOf('function mergeData(', start);
+  if (start < 0 || end < 0) throw new Error('Cannot locate journal reconstruction helpers');
+  const ctx = {};
+  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = rebuildProgress; this.complete = completeJournal;', ctx);
+  return { ...ctx.run(log, fallback), complete: ctx.complete(log) };
+}
+
+test('complete journal rebuilds counters and spaced-repetition streak from effective grades only', () => {
+  const log = [
+    {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+    {type:'grade',d:'2026-12-02',g:0,effective:false,due:'2026-12-08',at:2},
+    {type:'grade',d:'2026-12-08',g:0,effective:true,due:'2026-12-22',at:3},
+    {type:'grade',d:'2026-12-22',g:0,effective:true,due:'2027-01-21',at:4},
+  ];
+  const r = runRebuild(log);
+  assert.equal(r.complete, true);
+  assert.equal(r.chk.n, 4);
+  assert.equal(r.chk.e, 0);
+  assert.deepEqual(Array.from(r.chk.ok), ['2026-12-01','2026-12-08','2026-12-22']);
+  assert.equal(r.chk.run, 3);
+  assert.equal(r.chk.due, '2027-01-21');
+  assert.equal(r.st, 2);
+});
+
+test('an error clears the streak and the next effective successes rebuild it', () => {
+  const log = [
+    {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+    {type:'grade',d:'2026-12-08',g:3,effective:true,due:'2026-12-08',at:2},
+    {type:'grade',d:'2026-12-09',g:0,effective:true,due:'2026-12-12',at:3},
+    {type:'grade',d:'2026-12-12',g:0,effective:true,due:'2026-12-26',at:4},
+  ];
+  const r = runRebuild(log);
+  assert.deepEqual(Array.from(r.chk.ok), ['2026-12-09','2026-12-12']);
+  assert.equal(r.chk.run, 2);
+  assert.equal(r.st, 2);
+});
+
+test('latest manual status event takes precedence without counting as a review', () => {
+  const log = [
+    {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+    {type:'manual',st:1,d:'2026-12-02',at:2},
+  ];
+  const r = runRebuild(log);
+  assert.equal(r.chk.n, 1);
+  assert.equal(r.st, 1);
+  assert.equal(r.manual, true);
+});
+
+test('legacy journal without explicit effective markers is not treated as authoritative', () => {
+  const log = [{d:'2026-12-01',g:0,plan:null,at:1}];
+  assert.equal(runRebuild(log).complete, false);
+});
