@@ -338,3 +338,57 @@ test('statistics use the latest journal date, including early checks', async () 
   assert.match(ctx.app.innerHTML, /Всего проверок: 2/);
   assert.match(ctx.app.innerHTML, /Последняя проверка: 2027-01-03/);
 });
+
+
+function runRetention(logs) {
+  const start = html.indexOf('function retentionSummary(');
+  const end = html.indexOf('\\nfunction totals()', start);
+  if (start < 0 || end < 0) throw new Error('Cannot locate retentionSummary()');
+  const ctx = {};
+  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = retentionSummary;', ctx);
+  return ctx.run(logs);
+}
+
+test('retention excludes initial and early checks, and counts only scheduled or overdue review days', () => {
+  const r = runRetention({
+    '86:1': [
+      {d:'2026-12-01',g:0,plan:null},
+      {d:'2026-12-03',g:0,plan:'2026-12-07'},
+      {d:'2026-12-07',g:0,plan:'2026-12-07'},
+      {d:'2026-12-20',g:1,plan:'2026-12-14'},
+    ],
+    '86:2': [
+      {d:'2026-12-01',g:0,plan:null},
+      {d:'2026-12-04',g:1,plan:'2026-12-10'},
+    ],
+  });
+  assert.equal(r.votes.length, 1);
+  assert.equal(r.votes[0].g, 1);
+  assert.equal(r.early, 2);
+});
+
+test('retention uses the first attempt of a scheduled day when timestamps are available', () => {
+  const r = runRetention({
+    '86:1': [
+      {d:'2026-12-07',g:0,plan:'2026-12-07',at:200},
+      {d:'2026-12-07',g:3,plan:'2026-12-07',at:100},
+    ],
+  });
+  assert.equal(r.votes.length, 1);
+  assert.equal(r.votes[0].g, 3);
+});
+
+test('retention reflects the latest scheduled recovery after an error', () => {
+  const r = runRetention({
+    '86:1': [
+      {d:'2026-12-01',g:0,plan:null},
+      {d:'2026-12-08',g:3,plan:'2026-12-08'},
+      {d:'2026-12-09',g:0,plan:'2026-12-09'},
+      {d:'2026-12-12',g:0,plan:'2026-12-12'},
+      {d:'2026-12-26',g:0,plan:'2026-12-26'},
+    ],
+  });
+  assert.equal(r.votes.length, 1);
+  assert.equal(r.votes[0].d, '2026-12-26');
+  assert.equal(r.votes[0].g, 0);
+});
