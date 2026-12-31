@@ -395,7 +395,7 @@ test('retention reflects the latest scheduled recovery after an error', () => {
 
 
 test('import merge preserves same-day attempt order when timestamps are available', () => {
-  const start = html.indexOf('function mergeData(');
+  const start = html.indexOf('function orderedLog(');
   const end = html.indexOf('\nlet inLes=', start);
   const ctx = {
     S: {log:{'86:1':[{d:'2026-12-07',g:0,plan:'2026-12-07',at:200}]},
