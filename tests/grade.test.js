@@ -514,3 +514,26 @@ test('legacy journal without explicit effective markers is not treated as author
   const log = [{d:'2026-12-01',g:0,plan:null,at:1}];
   assert.equal(runRebuild(log).complete, false);
 });
+
+
+test('manual status remains authoritative after a later early success', () => {
+  const log = [
+    {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+    {type:'manual',st:1,d:'2026-12-02',at:2},
+    {type:'grade',d:'2026-12-03',g:0,effective:false,due:'2026-12-08',plan:'2026-12-08',at:3},
+  ];
+  const r = runRebuild(log);
+  assert.equal(r.st, 1);
+  assert.equal(r.chk.n, 2);
+  assert.equal(r.manual, true);
+});
+
+test('rebuild preserves grade() run semantics when consecutive successful grades differ', () => {
+  const log = [
+    {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+    {type:'grade',d:'2026-12-08',g:1,effective:true,due:'2026-12-11',at:2},
+  ];
+  const r = runRebuild(log);
+  assert.equal(r.chk.run, 1);
+  assert.deepEqual(Array.from(r.chk.ok), ['2026-12-01','2026-12-08']);
+});
