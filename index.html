@@ -143,7 +143,7 @@ out.chk[k]={...b,...a,...latest,n:Math.max(log.length,a.n||0,b.n||0),e:Math.max(
 if(last){out.chk[k].g=last.g;out.chk[k].d=last.d}
 const due=latest.due||other.due||last?.due;
 if(due!==undefined)out.chk[k].due=due;else delete out.chk[k].due;
-const secured=out.st[k]==2&&last?.g===0&&ok.length>=3&&spanDays(ok)>=14;
+const secureA=cur.st?.[k]==2&&a.g==0&&a.ok?.length>=3&&spanDays(a.ok)>=14,secureB=imp.st?.[k]==2&&b.g==0&&b.ok?.length>=3&&spanDays(b.ok)>=14,secured=secureA||secureB||(out.st[k]==2&&last?.g===0&&ok.length>=3&&spanDays(ok)>=14);
 if(secured){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=ok;delete out.chk[k].due;delete out.plan[k]}
 }
 const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];
