@@ -136,3 +136,11 @@ test('a later error after recovery clears the recovery streak again', () => {
   assert.equal(x.run, 0); assert.equal(x.ok.length, 0);
   assert.equal(x.due, '2027-01-03'); assert.equal(c.S.st['86:1'], 3);
 });
+
+test('early first check of a planned new verse preserves its planned date', () => {
+  const c = setup('2026-12-31', { plan: {'86:1':'2027-01-02'} });
+  const x = rate(c, 0);
+  assert.equal(c.S.plan['86:1'], '2027-01-02');
+  assert.equal(x.run, 0); assert.equal(x.ok.length, 0);
+  assert.equal(c.S.st['86:1'], undefined);
+});
