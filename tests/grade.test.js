@@ -568,6 +568,7 @@ test('complete imported journal overrides stale secured snapshot after a later e
   assert.equal(merged.st['86:1'], 0);
   assert.equal(merged.chk['86:1'].g, 3);
   assert.deepEqual(Array.from(merged.chk['86:1'].ok), []);
+  assert.equal(merged.plan['86:1'], undefined);
 });
 
 test('incomplete legacy journal does not erase an existing progress snapshot', () => {
