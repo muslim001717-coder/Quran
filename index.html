@@ -215,7 +215,7 @@ app.innerHTML=`<div class="row"><button onclick="${T.m=='D'?'dayScreen()':'check
 function reveal(){$('#ans').hidden=false;$('#sh').remove()}
 function grade(g){const k=T.list[T.i].k,t=today();S.chk||={};S.log||={};const o=S.chk[k],log=S.log[k]||(S.log[k]=[]),first=!log.some(h=>h.d==t),plan=dueDate(k),x=S.chk[k]={n:0,e:0,run:0,ok:[],...o};x.n++;
 if(g>1){if(secured(k))x.was=t;x.due=g==2?plus(t,1):o?.g==3&&o.d==t?plus(t,1):t;x.g=g;x.run=0;x.ok=[];x.e++;S.st[k]=g==2?3:0;x.d=t}
-else if(first&&(!o||t>=o.due)){const recovering=!!o&&o.g>1;x.run=recovering?1:o&&o.g==g?o.run+1:1;const n=recovering?(g==0?3:2):g==0?[7,14,30,60][Math.min(x.run-1,3)]:[3,5,7][Math.min(x.run-1,2)];x.g=g;x.d=t;x.ok.push(t);S.st[k]=2;delete x.due;x.due=slot(plus(t,n),20)}
+else if(first&&(!plan||t>=plan)){const recovering=!!o&&o.g>1;x.run=recovering?1:o&&o.g==g?o.run+1:1;const n=recovering?(g==0?3:2):g==0?[7,14,30,60][Math.min(x.run-1,3)]:[3,5,7][Math.min(x.run-1,2)];x.g=g;x.d=t;x.ok.push(t);S.st[k]=2;delete x.due;x.due=slot(plus(t,n),20)}
 // Early successes and additional same-day checks are journaled but never move the due date or advance the success streak.
 delete S.plan?.[k];log.push({d:t,g,due:x.due,plan});T.res[g]++;T.i++;if(T.id){const z=S.ses[T.id];z.i=T.i;z.res=[...T.res];if(T.i>=T.list.length){S.hist.push({s:z.s,m:z.m,c:z.c,res:z.res,d:today()});delete S.ses[T.id]}}save();ask()}
 let mon;const iso=d=>d.toLocaleDateString('sv');
