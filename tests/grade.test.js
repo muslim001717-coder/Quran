@@ -415,3 +415,46 @@ test('early-check count is per verse and day, not collapsed across verses', () =
   assert.equal(r.early, 2);
   assert.equal(r.votes.length, 0);
 });
+
+
+function runAudit(logs, chk, st) {
+  const start = html.indexOf('function gradeEvents(');
+  const end = html.indexOf('\\nfunction retentionSummary(', start);
+  if (start < 0 || end < 0) throw new Error('Cannot locate progress audit helpers');
+  const ctx = {};
+  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = progressAudit;', ctx);
+  return ctx.run(logs, chk, st);
+}
+
+test('progress audit detects journal and counter/status inconsistencies without mutating data', () => {
+  const logs = {'85:2': [{type:'grade',d:'2026-12-29',g:3,plan:null}]};
+  const chk = {'85:2': {n:2,e:0,g:0,d:'2026-12-28'}};
+  const st = {'85:2': 2};
+  const before = JSON.stringify({logs,chk,st});
+  const issues = runAudit(logs, chk, st);
+  assert.ok(issues.some(x => x.field === 'Проверки'));
+  assert.ok(issues.some(x => x.field === 'Ошибки'));
+  assert.ok(issues.some(x => x.field === 'Последняя оценка'));
+  assert.ok(issues.some(x => x.field === 'Статус'));
+  assert.equal(JSON.stringify({logs,chk,st}), before);
+});
+
+test('manual status event is distinguished from a grading event in integrity audit', () => {
+  const logs = {'86:1': [
+    {type:'grade',d:'2026-12-01',g:0,plan:null,at:1},
+    {type:'manual',st:1,d:'2026-12-02',at:2},
+  ]};
+  const issues = runAudit(logs, {'86:1':{n:1,e:0,g:0,d:'2026-12-01'}}, {'86:1':1});
+  assert.equal(issues.length, 0);
+});
+
+test('retention statistics ignore manual status events', () => {
+  const r = runRetention({'86:1':[
+    {type:'grade',d:'2026-12-01',g:0,plan:null},
+    {type:'manual',st:2,d:'2026-12-02',at:2},
+    {type:'grade',d:'2026-12-07',g:0,plan:'2026-12-07',at:3},
+  ]});
+  assert.equal(r.votes.length, 1);
+  assert.equal(r.votes[0].d, '2026-12-07');
+  assert.equal(r.early, 0);
+});
