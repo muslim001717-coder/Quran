@@ -131,7 +131,7 @@ out.st={...imp.st,...cur.st};
 for(const k of keys(cur.st,imp.st)){const a=cur.st?.[k]??0,b=imp.st?.[k]??0,rank=v=>v==2?3:v==3?2:v==1?1:0;out.st[k]=rank(a)>=rank(b)?a:b}
 out.log={};out.chk={};out.plan={};
 for(const k of keys(cur.log,imp.log,cur.chk,imp.chk,cur.plan,imp.plan)){
-const log=uniqBy([...(cur.log?.[k]||[]),...(imp.log?.[k]||[])]).sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||((a.g>1?1:0)-(b.g>1?1:0)));
+const log=uniqBy([...(cur.log?.[k]||[]),...(imp.log?.[k]||[])]).sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(Number.isFinite(a.at)&&Number.isFinite(b.at)?a.at-b.at:0));
 if(log.length)out.log[k]=log;
 const a=cur.chk?.[k]||{},b=imp.chk?.[k]||{},latest=String(a.d||'')>=String(b.d||'')?a:b,other=latest===a?b:a;
 if(Object.keys(a).length||Object.keys(b).length){
@@ -217,7 +217,7 @@ function grade(g){const k=T.list[T.i].k,t=today();S.chk||={};S.log||={};const o=
 if(g>1){if(secured(k))x.was=t;x.due=g==2?plus(t,1):o?.g==3&&o.d==t?plus(t,1):t;x.g=g;x.run=0;x.ok=[];x.e++;S.st[k]=g==2?3:0;x.d=t}
 else if(first&&(!plan||t>=plan)){const recovering=!!o&&o.g>1;x.run=recovering?1:o&&o.g==g?o.run+1:1;const n=recovering?(g==0?3:2):g==0?[7,14,30,60][Math.min(x.run-1,3)]:[3,5,7][Math.min(x.run-1,2)];x.g=g;x.d=t;x.ok.push(t);S.st[k]=2;delete x.due;x.due=slot(plus(t,n),20)}
 // Early successes and additional same-day checks are journaled but never move the due date or advance the success streak.
-if(effective)delete S.plan?.[k];log.push({d:t,g,due:x.due,plan});T.res[g]++;T.i++;if(T.id){const z=S.ses[T.id];z.i=T.i;z.res=[...T.res];if(T.i>=T.list.length){S.hist.push({s:z.s,m:z.m,c:z.c,res:z.res,d:today()});delete S.ses[T.id]}}save();ask()}
+if(effective)delete S.plan?.[k];log.push({d:t,g,due:x.due,plan,at:Date.now()});T.res[g]++;T.i++;if(T.id){const z=S.ses[T.id];z.i=T.i;z.res=[...T.res];if(T.i>=T.list.length){S.hist.push({s:z.s,m:z.m,c:z.c,res:z.res,d:today()});delete S.ses[T.id]}}save();ask()}
 let mon;const iso=d=>d.toLocaleDateString('sv');
 function day(d){const t=today(),done=[],miss=[],plan=[];for(const[k,l]of Object.entries(S.log)){if(l.some(x=>x.d==d))done.push(k);if(l.some(x=>x.plan==d&&x.d>d))miss.push(k)}
 if(d==t)plan.push(...dueKeys());else for(const[k,x]of Object.entries(S.chk||{})){if(x.due==d)(d<t?miss:plan).push(k);else if(d==today(1)&&x.g==3&&x.d==t)plan.push(k)}if(d!=t)for(const[k,p]of Object.entries(S.plan||{}))if(p==d)(d<t?miss:plan).push(k);return{done,miss:[...new Set(miss)],plan}}
@@ -228,8 +228,32 @@ app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>�
 function pickDay(d){const x=day(d),sec=(t,l)=>l.length?`<p><b>${t}</b></p><div class="row">${l.map(k=>`<button onclick="story('${k}')">${k}</button>`).join('')}</div>`:'';
 $('#dd').innerHTML=`<div class="c"><h2>${d}</h2>${sec('Повторить',x.plan)+sec('Выполнено',x.done)+sec('Пропущено',x.miss)||'<p class="m">Ничего нет.</p>'}<div id="st"></div></div>`}
 function story(k){const x=S.chk?.[k];$('#st').innerHTML=`<p><b>Аят ${k}</b><br><span class="m">${level(k)}${x?.was?', был закреплён до '+x.was:''}. Проверок: ${x?.n||0}. Следующее повторение: ${dueDate(k)||'не задано'}</span></p>`+(S.log[k]||[]).slice().reverse().map(h=>`<p class="m">${h.d}: ${G[h.g]}, затем ${h.due}</p>`).join('')}
-function totals(){const t=today(),e=Object.entries(S.log||{}),days=new Set(e.flatMap(x=>x[1].map(h=>h.d))),firsts=l=>l.filter((h,i)=>!i||h.d!=l[i-1].d),rv=e.map(x=>firsts(x[1]).slice(1).pop()).filter(Boolean),D=dueKeys();let streak=0;for(let i=days.has(t)?0:1;days.has(today(-i));i++)streak++;
-return[['Выучено, ещё не закреплено',Object.keys(S.st).filter(k=>S.st[k]==2&&!secured(k)).length],['Закреплено',Object.keys(S.st).filter(secured).length],['Ожидают повторения',D.length],['Повторено сегодня',e.filter(x=>x[1].some(h=>h.d==t)&&x[1][0].d!=t).length],['Просрочено',D.filter(k=>dueDate(k)<t).length],['Удержание (один аят, один голос)',rv.length?Math.round(rv.filter(h=>h.g<2).length*100/rv.length)+'% из '+rv.length:'пока нет повторных проверок'],['Дней занятий всего',days.size],['Дней подряд',streak]].map(([a,b])=>`<p>${a}: ${b}</p>`).join('')}
+function retentionStats(logs){
+const planned=[],early=[];
+for(const l0 of Object.values(logs||{})){
+const l=(l0||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(Number.isFinite(a.at)&&Number.isFinite(b.at)?a.at-b.at:0));
+const byDay=new Map();
+for(const h of l){if(!h.d||!h.plan)continue;const eligible=h.d>=h.plan;(eligible?planned:early).push(h);if(eligible&&!byDay.has(h.d))byDay.set(h.d,h)}
+const days=[...byDay.values()].sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+if(days.length)planned.push(days.at(-1));
+}
+const earlyDays=new Set(early.map(h=>h.d+'|'+h.plan));
+return {latest:planned.filter((h,i)=>false),early:earlyDays.size};
+}
+function retentionSummary(logs){
+const votes=[],early=new Set();
+for(const l0 of Object.values(logs||{})){
+const l=(l0||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(Number.isFinite(a.at)&&Number.isFinite(b.at)?a.at-b.at:0));
+const firstByDay=new Map();
+for(const h of l){if(!h.d)continue;if(!firstByDay.has(h.d))firstByDay.set(h.d,h)}
+const eligible=[...firstByDay.values()].filter(h=>h.plan&&h.d>=h.plan).sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+for(const h of firstByDay.values())if(h.plan&&h.d<h.plan)early.add(h.d+'|'+h.plan);
+if(eligible.length)votes.push(eligible.at(-1));
+}
+return {votes,early:early.size};
+}
+function totals(){const t=today(),e=Object.entries(S.log||{}),days=new Set(e.flatMap(x=>x[1].map(h=>h.d))),r=retentionSummary(S.log),D=dueKeys();let streak=0;for(let i=days.has(t)?0:1;days.has(today(-i));i++)streak++;
+return[['Выучено, ещё не закреплено',Object.keys(S.st).filter(k=>S.st[k]==2&&!secured(k)).length],['Закреплено',Object.keys(S.st).filter(secured).length],['Ожидают повторения',D.length],['Повторено сегодня',e.filter(x=>x[1].some(h=>h.d==t)&&x[1][0].d!=t).length],['Просрочено',D.filter(k=>dueDate(k)<t).length],['Успешность плановых повторений (один аят, один голос)',r.votes.length?Math.round(r.votes.filter(h=>h.g<2).length*100/r.votes.length)+'% из '+r.votes.length:'пока нет плановых повторений'],['Ранние проверки (не входят в процент)',r.early],['Дней занятий всего',days.size],['Дней подряд',streak]].map(([a,b])=>`<p>${a}: ${b}</p>`).join('')}
 async function stats(){stopRec();const ch=await chapters(),a=Object.entries(S.chk||{}),name=k=>ch.find(c=>c.id==k.split(':')[0]).n+' '+k,c=g=>a.filter(x=>x[1].g==g).length,hard=a.filter(x=>x[1].e).sort((x,y)=>y[1].e-x[1].e).slice(0,10),last=Object.values(S.log||{}).flat().map(h=>h.d).sort().pop(),checks=Object.values(S.log||{}).reduce((n,l)=>n+l.length,0),list=dueKeys();
 app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>Статистика хифза</b></div><div class="c"><p>Проверено аятов: ${a.length}</p><p>Всего проверок: ${checks}</p><p>Текущая оценка аятов</p>${G.map((g,i)=>`<p>${g}: ${c(i)}</p>`).join('')}<p>Последняя проверка: ${last||'ещё не было'}</p></div>
 <div class="c"><h2>Закрепление</h2>${totals()}</div>
