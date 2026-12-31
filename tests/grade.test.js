@@ -392,3 +392,16 @@ test('retention reflects the latest scheduled recovery after an error', () => {
   assert.equal(r.votes[0].d, '2026-12-26');
   assert.equal(r.votes[0].g, 0);
 });
+
+
+test('import merge preserves same-day attempt order when timestamps are available', () => {
+  const start = html.indexOf('function mergeData(');
+  const end = html.indexOf('\\nlet inLes=', start);
+  const ctx = {
+    S: {log:{'86:1':[{d:'2026-12-07',g:0,plan:'2026-12-07',at:200}]},
+        chk:{},plan:{},st:{}},
+  };
+  vm.runInNewContext(html.slice(start, end) + '\\nthis.merge = mergeData;', ctx);
+  const merged = ctx.merge({log:{'86:1':[{d:'2026-12-07',g:3,plan:'2026-12-07',at:100}]},chk:{},plan:{},st:{}});
+  assert.deepEqual(Array.from(merged.log['86:1'], h => h.g), [3,0]);
+});
