@@ -144,3 +144,30 @@ test('early first check of a planned new verse preserves its planned date', () =
   assert.equal(x.run, 0); assert.equal(x.ok.length, 0);
   assert.equal(c.S.st['86:1'], undefined);
 });
+
+test('early Requires repetition still shortens a future interval to tomorrow', () => {
+  const c = setup('2026-12-31', {
+    st: {'86:1': 2},
+    chk: {'86:1': {n:2,e:0,run:2,ok:['2026-12-20','2026-12-23'],g:0,d:'2026-12-23',due:'2027-01-10'}},
+    log: {'86:1': [{d:'2026-12-20',g:0,due:'2026-12-23'},{d:'2026-12-23',g:0,due:'2027-01-10'}]},
+  });
+  const x = rate(c, 2);
+  assert.equal(x.due, '2027-01-01'); assert.equal(x.run, 0);
+  assert.equal(x.ok.length, 0); assert.equal(c.S.st['86:1'], 3);
+});
+test('early Not learned shortens a future interval to today', () => {
+  const c = setup('2026-12-31', {
+    st: {'86:1': 2},
+    chk: {'86:1': {n:2,e:0,run:2,ok:['2026-12-20','2026-12-23'],g:0,d:'2026-12-23',due:'2027-01-10'}},
+    log: {'86:1': [{d:'2026-12-20',g:0,due:'2026-12-23'},{d:'2026-12-23',g:0,due:'2027-01-10'}]},
+  });
+  const x = rate(c, 3);
+  assert.equal(x.due, '2026-12-31'); assert.equal(x.run, 0);
+  assert.equal(x.ok.length, 0); assert.equal(c.S.st['86:1'], 0);
+});
+test('Good recovery after an error starts with a 2-day interval', () => {
+  const c = setup(); rate(c, 3);
+  const x = rate(c, 1, '2027-01-01');
+  assert.equal(x.run, 1); assert.equal(x.due, '2027-01-03');
+  assert.equal(c.S.st['86:1'], 2);
+});
