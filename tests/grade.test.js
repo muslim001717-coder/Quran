@@ -12,7 +12,8 @@ if (start < 0 || end < 0) throw new Error('Cannot locate grade() in index.html')
 const gradeSource = html.slice(start, end);
 
 function setup(day = '2026-12-31', prior = {}) {
-  const ctx = { day,
+  const ctx = {
+    day,
     S: { st: {}, chk: {}, log: {}, plan: {}, ...prior },
     T: { list: [{ k: '86:1' }], i: 0, res: [0, 0, 0, 0] },
     today: () => ctx.day,
@@ -30,67 +31,108 @@ function setup(day = '2026-12-31', prior = {}) {
   vm.runInNewContext(gradeSource + '\nthis.runGrade = grade;', ctx);
   return ctx;
 }
-
-test('first Excellent check creates and persists the journal array', () => {
-  const c = setup();
-  c.runGrade(0);
-  assert.equal(c.S.log['86:1'].length, 1);
-  assert.equal(c.S.log['86:1'][0].g, 0);
-  assert.equal(c.S.chk['86:1'].n, 1);
-});
-
-test('first Good check is recorded', () => {
-  const c = setup();
-  c.runGrade(1);
-  assert.equal(c.S.log['86:1'].length, 1);
-  assert.equal(c.S.log['86:1'][0].g, 1);
-});
-
-test('first Requires repetition check is recorded as an error', () => {
-  const c = setup();
-  c.runGrade(2);
-  assert.equal(c.S.log['86:1'].length, 1);
-  assert.equal(c.S.log['86:1'][0].g, 2);
-  assert.equal(c.S.chk['86:1'].e, 1);
-});
-
-test('first Not learned check is recorded as an error', () => {
-  const c = setup();
-  c.runGrade(3);
-  assert.equal(c.S.log['86:1'].length, 1);
-  assert.equal(c.S.log['86:1'][0].g, 3);
-  assert.equal(c.S.chk['86:1'].e, 1);
-});
-
-test('two checks on the same day both remain in the journal', () => {
-  const c = setup();
-  c.runGrade(3);
+function rate(c, g, day) {
+  if (day) c.day = day;
   c.T.i = 0;
-  c.runGrade(0);
-  assert.equal(c.S.log['86:1'].length, 2);
-  assert.deepEqual(Array.from(c.S.log['86:1'], h => h.g), [3, 0]);
-  assert.equal(c.S.chk['86:1'].n, 2);
-});
+  c.runGrade(g);
+  return c.S.chk['86:1'];
+}
 
-test('checks on different days are both recorded in chronological order', () => {
-  const c = setup('2026-12-31');
-  c.runGrade(0);
-  c.T.i = 0;
-  c.day = '2027-01-01';
-  c.runGrade(1);
-  assert.deepEqual(Array.from(c.S.log['86:1'], h => h.d), ['2026-12-31', '2027-01-01']);
-  assert.deepEqual(Array.from(c.S.log['86:1'], h => h.g), [0, 1]);
+test('first Excellent sets a 7-day interval', () => {
+  const c = setup(); const x = rate(c, 0);
+  assert.equal(x.due, '2027-01-07'); assert.deepEqual(Array.from(x.ok), ['2026-12-31']);
 });
-
-test('an error after a successful check is recorded and clears the success run', () => {
+test('first Good sets a 3-day interval', () => {
+  const c = setup(); assert.equal(rate(c, 1).due, '2027-01-03');
+});
+test('first Requires repetition schedules tomorrow', () => {
+  const c = setup(); assert.equal(rate(c, 2).due, '2027-01-01');
+  assert.equal(c.S.st['86:1'], 3);
+});
+test('first Not learned schedules another check today', () => {
+  const c = setup(); assert.equal(rate(c, 3).due, '2026-12-31');
+  assert.equal(c.S.st['86:1'], 0);
+});
+test('early Excellent is journaled but does not change status, streak or due date', () => {
   const c = setup('2026-12-31', {
-    chk: { '86:1': { n: 1, e: 0, run: 1, ok: ['2026-12-30'], g: 0, d: '2026-12-30', due: '2026-12-31' } },
-    st: { '86:1': 2 },
-    log: { '86:1': [{ d: '2026-12-30', g: 0, due: '2027-01-06' }] },
+    st: {'86:1': 2},
+    chk: {'86:1': {n:1,e:0,run:1,ok:['2026-12-30'],g:0,d:'2026-12-30',due:'2027-01-07'}},
+    log: {'86:1': [{d:'2026-12-30',g:0,due:'2027-01-07'}]},
   });
-  c.runGrade(2);
+  const x = rate(c, 0);
+  assert.equal(x.due, '2027-01-07'); assert.equal(x.run, 1);
+  assert.deepEqual(Array.from(x.ok), ['2026-12-30']);
   assert.equal(c.S.log['86:1'].length, 2);
-  assert.equal(c.S.log['86:1'][1].g, 2);
+});
+test('early Good is journaled but does not shorten or extend the interval', () => {
+  const c = setup('2026-12-31', {
+    st: {'86:1': 2},
+    chk: {'86:1': {n:1,e:0,run:2,ok:['2026-12-20','2026-12-23'],g:0,d:'2026-12-23',due:'2027-01-06'}},
+    log: {'86:1': [{d:'2026-12-23',g:0,due:'2027-01-06'}]},
+  });
+  const x = rate(c, 1);
+  assert.equal(x.due, '2027-01-06'); assert.equal(x.run, 2);
+});
+test('success on due date advances Excellent interval to 14 days', () => {
+  const c = setup('2027-01-07', {
+    st: {'86:1': 2},
+    chk: {'86:1': {n:1,e:0,run:1,ok:['2026-12-31'],g:0,d:'2026-12-31',due:'2027-01-07'}},
+    log: {'86:1': [{d:'2026-12-31',g:0,due:'2027-01-07'}]},
+  });
+  const x = rate(c, 0);
+  assert.equal(x.due, '2027-01-21'); assert.equal(x.run, 2);
+});
+test('success after a missed due date is accepted and schedules from today', () => {
+  const c = setup('2027-01-10', {
+    st: {'86:1': 2},
+    chk: {'86:1': {n:1,e:0,run:1,ok:['2026-12-31'],g:0,d:'2026-12-31',due:'2027-01-07'}},
+    log: {'86:1': [{d:'2026-12-31',g:0,due:'2027-01-07'}]},
+  });
+  assert.equal(rate(c, 0).due, '2027-01-24');
+});
+test('repeated checks on one day do not advance the streak or move due date', () => {
+  const c = setup(); rate(c, 0); const due = c.S.chk['86:1'].due;
+  rate(c, 0);
+  assert.equal(c.S.chk['86:1'].run, 1); assert.equal(c.S.chk['86:1'].due, due);
+  assert.equal(c.S.log['86:1'].length, 2);
+});
+test('repeated same-day errors keep one-day recovery due and reset successes', () => {
+  const c = setup(); rate(c, 0); rate(c, 3);
+  const due = c.S.chk['86:1'].due;
+  rate(c, 3);
+  assert.equal(due, '2026-12-31'); assert.equal(c.S.chk['86:1'].due, '2027-01-01');
+  assert.equal(c.S.chk['86:1'].run, 0); assert.equal(c.S.chk['86:1'].ok.length, 0);
+});
+test('different-day repeated errors keep resetting the success streak', () => {
+  const c = setup(); rate(c, 0); rate(c, 2, '2027-01-01');
+  rate(c, 3, '2027-01-02');
+  assert.equal(c.S.chk['86:1'].due, '2027-01-02');
   assert.equal(c.S.chk['86:1'].ok.length, 0);
-  assert.equal(c.S.chk['86:1'].e, 1);
+  assert.equal(c.S.chk['86:1'].e, 2);
+});
+test('success on the due day after an error starts recovery with a short interval', () => {
+  const c = setup(); rate(c, 3);
+  const x = rate(c, 0, '2027-01-01');
+  assert.equal(c.S.st['86:1'], 2); assert.equal(x.run, 1);
+  assert.equal(x.due, '2027-01-04'); assert.deepEqual(Array.from(x.ok), ['2027-01-01']);
+});
+test('second successful day after recovery uses the normal next interval', () => {
+  const c = setup(); rate(c, 3);
+  rate(c, 0, '2027-01-01');
+  const x = rate(c, 0, '2027-01-04');
+  assert.equal(x.run, 2); assert.equal(x.due, '2027-01-18');
+});
+test('success after error on the same day is logged but cannot count as recovery', () => {
+  const c = setup(); rate(c, 3);
+  const due = c.S.chk['86:1'].due;
+  const x = rate(c, 0);
+  assert.equal(x.due, due); assert.equal(x.run, 0);
+  assert.equal(c.S.st['86:1'], 0); assert.equal(x.ok.length, 0);
+  assert.deepEqual(Array.from(c.S.log['86:1'], h => h.g), [3, 0]);
+});
+test('a later error after recovery clears the recovery streak again', () => {
+  const c = setup(); rate(c, 3); rate(c, 0, '2027-01-01');
+  const x = rate(c, 2, '2027-01-02');
+  assert.equal(x.run, 0); assert.equal(x.ok.length, 0);
+  assert.equal(x.due, '2027-01-03'); assert.equal(c.S.st['86:1'], 3);
 });
