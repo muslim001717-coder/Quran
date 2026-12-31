@@ -342,10 +342,10 @@ test('statistics use the latest journal date, including early checks', async () 
 
 function runRetention(logs) {
   const start = html.indexOf('function retentionSummary(');
-  const end = html.indexOf('\\nfunction totals()', start);
+  const end = html.indexOf('\nfunction totals()', start);
   if (start < 0 || end < 0) throw new Error('Cannot locate retentionSummary()');
   const ctx = {};
-  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = retentionSummary;', ctx);
+  vm.runInNewContext(html.slice(start, end) + '\nthis.run = retentionSummary;', ctx);
   return ctx.run(logs);
 }
 
@@ -396,12 +396,12 @@ test('retention reflects the latest scheduled recovery after an error', () => {
 
 test('import merge preserves same-day attempt order when timestamps are available', () => {
   const start = html.indexOf('function mergeData(');
-  const end = html.indexOf('\\nlet inLes=', start);
+  const end = html.indexOf('\nlet inLes=', start);
   const ctx = {
     S: {log:{'86:1':[{d:'2026-12-07',g:0,plan:'2026-12-07',at:200}]},
         chk:{},plan:{},st:{}},
   };
-  vm.runInNewContext(html.slice(start, end) + '\\nthis.merge = mergeData;', ctx);
+  vm.runInNewContext(html.slice(start, end) + '\nthis.merge = mergeData;', ctx);
   const merged = ctx.merge({log:{'86:1':[{d:'2026-12-07',g:3,plan:'2026-12-07',at:100}]},chk:{},plan:{},st:{}});
   assert.deepEqual(Array.from(merged.log['86:1'], h => h.g), [3,0]);
 });
