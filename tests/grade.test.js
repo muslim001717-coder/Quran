@@ -405,3 +405,13 @@ test('import merge preserves same-day attempt order when timestamps are availabl
   const merged = ctx.merge({log:{'86:1':[{d:'2026-12-07',g:3,plan:'2026-12-07',at:100}]},chk:{},plan:{},st:{}});
   assert.deepEqual(Array.from(merged.log['86:1'], h => h.g), [3,0]);
 });
+
+
+test('early-check count is per verse and day, not collapsed across verses', () => {
+  const r = runRetention({
+    '86:1': [{d:'2026-12-03',g:0,plan:'2026-12-07'}],
+    '86:2': [{d:'2026-12-03',g:0,plan:'2026-12-07'}],
+  });
+  assert.equal(r.early, 2);
+  assert.equal(r.votes.length, 0);
+});
