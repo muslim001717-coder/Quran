@@ -125,23 +125,23 @@ function oldCopy(){const t=localStorage.qbak12;if(!t)return alert('Копии н
 function orderedLog(l){return(l||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(Number.isFinite(a.at)&&Number.isFinite(b.at)?a.at-b.at:0))}
 function completeJournal(l){return(l||[]).length>0&&(l||[]).every(h=>h&&Number.isFinite(h.at)&&(h.type==='manual'||(h.type==='grade'&&typeof h.effective==='boolean')))}
 function rebuildProgress(log,fallback={}){
-const grades=orderedLog(log).filter(h=>h.type==='grade'),events=orderedLog(log),ok=[];let last=null,run=0,errors=0,manual=null;
+const grades=orderedLog(log).filter(h=>h.type==='grade'),events=orderedLog(log),ok=[];let last=null,run=0,errors=0,stateEvent=null;
 const seen=new Set();
 for(const h of events){
-if(h.type==='manual'){manual=h;continue}
+if(h.type==='manual'){stateEvent={type:'manual',st:h.st};continue}
 if(h.type!=='grade')continue;
-errors+=h.g>1?1:0;
-if(h.effective){
+if(h.g>1)errors++;
+if(!h.effective)continue;
 if(h.g>1){ok.length=0;run=0}
-else{if(!seen.has(h.d))ok.push(h.d);run++}
-last=h;
-}
+else{if(!seen.has(h.d))ok.push(h.d);seen.add(h.d);run=last&&last.g>1?1:last&&last.g===h.g?run+1:1}
+last=h;stateEvent={type:'grade',g:h.g};
 }
 const x={...fallback,n:grades.length,e:errors,run,ok};
 if(last){x.g=last.g;x.d=last.d;if(last.due!==undefined)x.due=last.due;else delete x.due}
-if(manual&&manual.d>=String(last?.d||'')){if(manual.st!==2)delete x.due;return{chk:x,st:manual.st,manual:true}}
+if(stateEvent?.type==='manual'){if(stateEvent.st!==2)delete x.due;return{chk:x,st:stateEvent.st,manual:true}}
 return{chk:x,st:last?(last.g>1?(last.g===2?3:0):2):null,manual:false};
 }
+
 function mergeData(j){
 const cur=S||{},imp=j||{},out={...cur,...imp};
 const uniqBy=l=>[...new Map(l.map(x=>[JSON.stringify(x),x])).values()];
