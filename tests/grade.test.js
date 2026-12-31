@@ -235,3 +235,52 @@ test('manual change from secured to Studying clears the secure streak', () => {
   ctx.api.manual('86:1', 2);
   assert.equal(ctx.api.secured('86:1'), false);
 });
+
+function runDayPlan(state, day) {
+  const start = html.indexOf('function dayPlan()');
+  const end = html.indexOf('\nfunction counts()', start);
+  const ctx = {
+    S: state,
+    today: () => day,
+    dueKeys: () => Object.keys(state.chk || {}).filter(k => state.chk[k].due && state.chk[k].due <= day),
+    isNew: k => !state.chk?.[k] && !state.plan?.[k] && (state.st[k] || 0) < 2,
+    seen: k => !!state.log?.[k]?.some(h => h.d === day),
+    secured: () => false,
+    uniq: a => [...new Set(a)],
+    save: () => {},
+  };
+  vm.runInNewContext(html.slice(start, end) + '\nthis.run = dayPlan;', ctx);
+  return ctx.run();
+}
+
+test('daily plan keeps an early-checked scheduled verse marked done without rescheduling it today', () => {
+  const state = {
+    st: {'86:1': 2}, chk: {'86:1': {due:'2027-01-07'}}, plan: {},
+    log: {'86:1': [{d:'2026-12-31',g:0,due:'2027-01-07'}]},
+    today: {d:'2026-12-31',rev:['86:1'],hard:[],new:[],ok:[],heard:false},
+  };
+  const p = runDayPlan(state, '2026-12-31');
+  assert.deepEqual(Array.from(p.rev), ['86:1']);
+  assert.equal(p.hard.includes('86:1'), false);
+});
+
+test('daily plan carries a recovery due tomorrow into tomorrow review list', () => {
+  const state = {
+    st: {'86:1': 3}, chk: {'86:1': {g:2,d:'2026-12-31',due:'2027-01-01',e:1}}, plan: {},
+    log: {'86:1': [{d:'2026-12-31',g:2,due:'2027-01-01'}]},
+    today: {d:'2026-12-31',rev:['86:1'],hard:[],new:[],ok:[],heard:false},
+  };
+  const p = runDayPlan(state, '2027-01-01');
+  assert.deepEqual(Array.from(p.rev), ['86:1']);
+});
+
+test('daily plan moves a due difficult verse to scheduled review instead of double-counting it', () => {
+  const state = {
+    st: {'86:1': 3}, chk: {'86:1': {g:2,d:'2026-12-30',due:'2026-12-31',e:2}}, plan: {},
+    log: {},
+    today: {d:'2026-12-31',rev:[],hard:['86:1'],new:[],ok:[],heard:false},
+  };
+  const p = runDayPlan(state, '2026-12-31');
+  assert.deepEqual(Array.from(p.rev), ['86:1']);
+  assert.equal(p.hard.includes('86:1'), false);
+});
