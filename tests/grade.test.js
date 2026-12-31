@@ -537,3 +537,48 @@ test('rebuild preserves grade() run semantics when consecutive successful grades
   assert.equal(r.chk.run, 1);
   assert.deepEqual(Array.from(r.chk.ok), ['2026-12-01','2026-12-08']);
 });
+
+
+function runMerge(current, imported) {
+  const start = html.indexOf('function orderedLog(');
+  const end = html.indexOf('\\nlet inLes=', start);
+  const ctx = {S: current};
+  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = mergeData;', ctx);
+  return ctx.run(imported);
+}
+
+test('complete imported journal overrides stale secured snapshot after a later error', () => {
+  const current = {
+    st:{'86:1':2},
+    chk:{'86:1':{n:3,e:0,run:3,ok:['2026-11-01','2026-11-15','2026-11-29'],g:0,d:'2026-11-29',due:'2026-12-29'}},
+    log:{},plan:{'86:1':'2026-12-29'},
+  };
+  const imported = {
+    st:{'86:1':2},
+    chk:{'86:1':{n:4,e:1,g:3,d:'2026-12-01'}},
+    log:{'86:1':[
+      {type:'grade',d:'2026-11-01',g:0,effective:true,due:'2026-11-08',at:1},
+      {type:'grade',d:'2026-11-08',g:0,effective:true,due:'2026-11-22',at:2},
+      {type:'grade',d:'2026-11-22',g:0,effective:true,due:'2026-12-01',at:3},
+      {type:'grade',d:'2026-12-01',g:3,effective:true,due:'2026-12-01',at:4},
+    ]},
+    plan:{},
+  };
+  const merged = runMerge(current, imported);
+  assert.equal(merged.st['86:1'], 0);
+  assert.equal(merged.chk['86:1'].g, 3);
+  assert.deepEqual(Array.from(merged.chk['86:1'].ok), []);
+});
+
+test('incomplete legacy journal does not erase an existing progress snapshot', () => {
+  const current = {
+    st:{'86:1':2},
+    chk:{'86:1':{n:2,e:0,run:2,ok:['2026-12-01','2026-12-08'],g:0,d:'2026-12-08',due:'2026-12-22'}},
+    log:{'86:1':[{d:'2026-12-01',g:0,plan:null}]},
+    plan:{},
+  };
+  const merged = runMerge(current,{st:{},chk:{},log:{},plan:{}});
+  assert.equal(merged.st['86:1'],2);
+  assert.equal(merged.chk['86:1'].n,2);
+  assert.deepEqual(Array.from(merged.chk['86:1'].ok),['2026-12-01','2026-12-08']);
+});
