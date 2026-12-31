@@ -171,3 +171,67 @@ test('Good recovery after an error starts with a 2-day interval', () => {
   assert.equal(x.run, 1); assert.equal(x.due, '2027-01-03');
   assert.equal(c.S.st['86:1'], 2);
 });
+
+test('calendar shows an early check as done today and keeps the unchanged due date', () => {
+  const dayStart = html.indexOf('function day(d)');
+  const dayEnd = html.indexOf('\nfunction cal(', dayStart);
+  const ctx = {
+    S: {
+      log: {'86:1': [{d:'2026-12-31',g:0,due:'2027-01-07',plan:'2027-01-07'}]},
+      chk: {'86:1': {g:0,d:'2026-12-31',due:'2027-01-07'}},
+      plan: {},
+    },
+    today: () => '2026-12-31',
+    dueKeys: () => [],
+  };
+  vm.runInNewContext(html.slice(dayStart, dayEnd) + '\nthis.runDay = day;', ctx);
+  const today = ctx.runDay('2026-12-31');
+  const dueDay = ctx.runDay('2027-01-07');
+  assert.deepEqual(Array.from(today.done), ['86:1']);
+  assert.deepEqual(Array.from(today.plan), []);
+  assert.deepEqual(Array.from(dueDay.plan), ['86:1']);
+});
+
+test('calendar moves an error recovery repetition to its new due date', () => {
+  const dayStart = html.indexOf('function day(d)');
+  const dayEnd = html.indexOf('\nfunction cal(', dayStart);
+  const ctx = {
+    S: {
+      log: {'86:1': [{d:'2026-12-31',g:2,due:'2027-01-01',plan:'2027-01-10'}]},
+      chk: {'86:1': {g:2,d:'2026-12-31',due:'2027-01-01'}},
+      plan: {},
+    },
+    today: () => '2026-12-31',
+    dueKeys: () => ['86:1'],
+  };
+  vm.runInNewContext(html.slice(dayStart, dayEnd) + '\nthis.runDay = day;', ctx);
+  assert.deepEqual(Array.from(ctx.runDay('2026-12-31').done), ['86:1']);
+  assert.deepEqual(Array.from(ctx.runDay('2027-01-01').plan), ['86:1']);
+});
+
+test('manual change from secured to Studying clears the secure streak', () => {
+  const secStart = html.indexOf('const secured=');
+  const secEnd = html.indexOf('\nconst level=', secStart);
+  const manStart = html.indexOf('function manual(');
+  const manEnd = html.indexOf('\nconst dueKeys=', manStart);
+  const ctx = {
+    S: {
+      st: {'86:1': 2},
+      chk: {'86:1': {g:0,run:3,ok:['2026-12-01','2026-12-08','2026-12-22'],due:'2027-01-21'}},
+      log: {}, plan: {}, last: {h:'86:1'},
+    },
+    today: () => '2026-12-31',
+    save: () => {},
+    schedule: () => {},
+    span: l => l.length ? (Date.parse(l.at(-1))-Date.parse(l[0]))/86400000 : 0,
+  };
+  vm.runInNewContext(html.slice(secStart, secEnd) + '\n' + html.slice(manStart, manEnd) +
+    '\nthis.api = {secured, manual};', ctx);
+  assert.equal(ctx.api.secured('86:1'), true);
+  ctx.api.manual('86:1', 1);
+  assert.equal(ctx.api.secured('86:1'), false);
+  assert.deepEqual(Array.from(ctx.S.chk['86:1'].ok), []);
+  assert.equal(ctx.S.chk['86:1'].run, 0);
+  ctx.api.manual('86:1', 2);
+  assert.equal(ctx.api.secured('86:1'), false);
+});
