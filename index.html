@@ -170,7 +170,7 @@ if(due!==undefined)out.chk[k].due=due;else delete out.chk[k].due;
 if(last&&last.g>1)out.st[k]=last.g==2?3:0;
 }
 }
-const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];if(completeJournal(log)&&out.st[k]===2&&out.chk[k]?.g===0&&out.chk[k]?.ok?.length>=3&&spanDays(out.chk[k].ok)>=14)delete out.plan[k];
+const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];if(completeJournal(log)){const finalEvent=orderedLog(log).at(-1);if(finalEvent?.type==='grade'&&finalEvent.effective||finalEvent?.type==='manual'&&finalEvent.st!==2||out.st[k]===2&&out.chk[k]?.g===0&&out.chk[k]?.ok?.length>=3&&spanDays(out.chk[k].ok)>=14)delete out.plan[k]}
 }
 out.rd={...imp.rd,...cur.rd};
 out.hist=uniqBy([...(cur.hist||[]),...(imp.hist||[])]);
