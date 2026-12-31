@@ -122,7 +122,40 @@ function cList(){const f=$('#find').value.trim().toLowerCase(),ar=/[\u0600-\u06F
 $('#l').innerHTML=a.map(w=>{const m=S.cardMeta?.[w]||{src:[]};return`<div class="c" data-w="${esc(w)}"><div class="ar">${esc(w)}</div><input value="${esc(S.cards[w])}"><p class="m">${esc(m.src.join('; ')||'источник не записан')}${m.date?'. Добавлено '+m.date:''}</p><div class="row"><button onclick="cDo(this,'edit')">Сохранить перевод</button><button onclick="cDo(this,'known')">${m.known?'Изучено ✓':'Отметить изученным'}</button><button onclick="cDo(this,'del')">Удалить</button></div></div>`}).join('')}
 function cDo(b,a){const c=b.closest('[data-w]'),w=c.dataset.w;if(a=='edit'){const r=c.querySelector('input').value.trim();if(!r)return;S.cards[w]=r;save();b.textContent='Сохранено ✓';return}if(a=='known')meta(w).known=!meta(w).known;else{if(b.textContent!='Точно удалить'){b.textContent='Точно удалить';return}delete S.cards[w];delete S.cardMeta?.[w]}save();cList()}
 function oldCopy(){const t=localStorage.qbak12;if(!t)return alert('Копии нет');const f=new File([t],'quran-before-update.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
-function mergeData(j){const out={...S,...j};out.cards={...j.cards,...S.cards};out.cardMeta={...j.cardMeta};for(const[w,m]of Object.entries(S.cardMeta||{})){const o=j.cardMeta?.[w];out.cardMeta[w]={...m,src:[...new Set([...m.src,...(o?.src||[])])],known:m.known||!!o?.known}}out.lsn={...j.lsn,...S.lsn};out.les={...j.les,...S.les};return out}
+function mergeData(j){
+const cur=S||{},imp=j||{},out={...cur,...imp};
+const uniqBy=l=>[...new Map(l.map(x=>[JSON.stringify(x),x])).values()];
+const keys=(...o)=>[...new Set(o.flatMap(x=>Object.keys(x||{})))];
+out.st={...imp.st,...cur.st};
+for(const k of keys(cur.st,imp.st)){const a=cur.st?.[k]??0,b=imp.st?.[k]??0,rank=v=>v==2?3:v==3?2:v==1?1:0;out.st[k]=rank(a)>=rank(b)?a:b}
+out.log={};out.chk={};out.plan={};
+for(const k of keys(cur.log,imp.log,cur.chk,imp.chk,cur.plan,imp.plan)){
+const log=uniqBy([...(cur.log?.[k]||[]),...(imp.log?.[k]||[])]).sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||((a.g>1?1:0)-(b.g>1?1:0)));
+if(log.length)out.log[k]=log;
+const a=cur.chk?.[k]||{},b=imp.chk?.[k]||{},latest=String(a.d||'')>=String(b.d||'')?a:b;
+if(Object.keys(a).length||Object.keys(b).length){
+const errors=log.filter(h=>h.g>1).length;
+let ok=[],lastDay='';
+for(const h of log){if(h.g>1)ok=[];else if(h.d&&h.d!==lastDay)ok.push(h.d);lastDay=h.d}
+const last=log[log.length-1];
+out.chk[k]={...b,...a,...latest,n:Math.max(log.length,a.n||0,b.n||0),e:Math.max(errors,a.e||0,b.e||0),ok:uniqBy(ok.map(d=>({d}))).map(x=>x.d)};
+if(last){out.chk[k].g=last.g;out.chk[k].d=last.d;if(last.due!==undefined)out.chk[k].due=last.due;else delete out.chk[k].due}
+else if(a.due&&b.due)out.chk[k].due=String(a.due)<=String(b.due)?a.due:b.due;
+}
+const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];
+}
+out.rd={...imp.rd,...cur.rd};
+out.hist=uniqBy([...(cur.hist||[]),...(imp.hist||[])]);
+out.ses={...imp.ses,...cur.ses};
+for(const id of keys(cur.ses,imp.ses)){const a=cur.ses?.[id],b=imp.ses?.[id];if(a&&b)out.ses[id]=(a.i||0)>=(b.i||0)?a:b}
+out.today=String(cur.today?.d||'')>=String(imp.today?.d||'')?cur.today:imp.today;
+if(cur.today?.d===imp.today?.d&&cur.today){out.today={...imp.today,...cur.today};for(const f of ['rev','hard','new','ok'])out.today[f]=[...new Set([...(cur.today[f]||[]),...(imp.today?.[f]||[])])];out.today.heard=!!(cur.today.heard||imp.today?.heard)}
+out.cards={...(imp.cards||{}),...(cur.cards||{})};
+out.cardMeta={...(imp.cardMeta||{})};
+for(const[w,m]of Object.entries(cur.cardMeta||{})){const o=imp.cardMeta?.[w];out.cardMeta[w]={...o,...m,src:[...new Set([...(m.src||[]),...(o?.src||[])])],known:!!(m.known||o?.known)}}
+out.lsn={...(imp.lsn||{}),...(cur.lsn||{})};out.les={...(imp.les||{}),...(cur.les||{})};
+return out
+}
 let inLes=0,LM=0;function leave(){if(inLes){(S.les||={})[inLes]={...S.les[inLes],y:scrollY};save();inLes=0}}
 addEventListener('pagehide',()=>{cClose();if(inLes){(S.les||={})[inLes]={...S.les[inLes],y:scrollY};save()}});
 async function lesData(n){return await get('les:'+n)}
