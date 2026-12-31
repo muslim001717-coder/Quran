@@ -465,7 +465,7 @@ function runRebuild(log, fallback = {}) {
   const end = html.indexOf('function mergeData(', start);
   if (start < 0 || end < 0) throw new Error('Cannot locate journal reconstruction helpers');
   const ctx = {};
-  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = rebuildProgress; this.complete = completeJournal;', ctx);
+  vm.runInNewContext(html.slice(start, end) + '\nthis.run = rebuildProgress; this.complete = completeJournal;', ctx);
   return { ...ctx.run(log, fallback), complete: ctx.complete(log) };
 }
 
@@ -541,9 +541,9 @@ test('rebuild preserves grade() run semantics when consecutive successful grades
 
 function runMerge(current, imported) {
   const start = html.indexOf('function orderedLog(');
-  const end = html.indexOf('\\nlet inLes=', start);
+  const end = html.indexOf('\nlet inLes=', start);
   const ctx = {S: current};
-  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = mergeData;', ctx);
+  vm.runInNewContext(html.slice(start, end) + '\nthis.run = mergeData;', ctx);
   return ctx.run(imported);
 }
 
