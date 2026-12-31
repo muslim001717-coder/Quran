@@ -122,6 +122,26 @@ function cList(){const f=$('#find').value.trim().toLowerCase(),ar=/[\u0600-\u06F
 $('#l').innerHTML=a.map(w=>{const m=S.cardMeta?.[w]||{src:[]};return`<div class="c" data-w="${esc(w)}"><div class="ar">${esc(w)}</div><input value="${esc(S.cards[w])}"><p class="m">${esc(m.src.join('; ')||'источник не записан')}${m.date?'. Добавлено '+m.date:''}</p><div class="row"><button onclick="cDo(this,'edit')">Сохранить перевод</button><button onclick="cDo(this,'known')">${m.known?'Изучено ✓':'Отметить изученным'}</button><button onclick="cDo(this,'del')">Удалить</button></div></div>`}).join('')}
 function cDo(b,a){const c=b.closest('[data-w]'),w=c.dataset.w;if(a=='edit'){const r=c.querySelector('input').value.trim();if(!r)return;S.cards[w]=r;save();b.textContent='Сохранено ✓';return}if(a=='known')meta(w).known=!meta(w).known;else{if(b.textContent!='Точно удалить'){b.textContent='Точно удалить';return}delete S.cards[w];delete S.cardMeta?.[w]}save();cList()}
 function oldCopy(){const t=localStorage.qbak12;if(!t)return alert('Копии нет');const f=new File([t],'quran-before-update.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+function orderedLog(l){return(l||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(Number.isFinite(a.at)&&Number.isFinite(b.at)?a.at-b.at:0))}
+function completeJournal(l){return(l||[]).length>0&&(l||[]).every(h=>h&&Number.isFinite(h.at)&&(h.type==='manual'||(h.type==='grade'&&typeof h.effective==='boolean')))}
+function rebuildProgress(log,fallback={}){
+const grades=orderedLog(log).filter(h=>h.type==='grade'),events=orderedLog(log),ok=[];let last=null,run=0,errors=0,manual=null;
+const seen=new Set();
+for(const h of events){
+if(h.type==='manual'){manual=h;continue}
+if(h.type!=='grade')continue;
+errors+=h.g>1?1:0;
+if(h.effective){
+if(h.g>1){ok.length=0;run=0}
+else{if(!seen.has(h.d))ok.push(h.d);run++}
+last=h;
+}
+}
+const x={...fallback,n:grades.length,e:errors,run,ok};
+if(last){x.g=last.g;x.d=last.d;if(last.due!==undefined)x.due=last.due;else delete x.due}
+if(manual&&manual.d>=String(last?.d||'')){if(manual.st!==2)delete x.due;return{chk:x,st:manual.st,manual:true}}
+return{chk:x,st:last?(last.g>1?(last.g===2?3:0):2):null,manual:false};
+}
 function mergeData(j){
 const cur=S||{},imp=j||{},out={...cur,...imp};
 const uniqBy=l=>[...new Map(l.map(x=>[JSON.stringify(x),x])).values()];
@@ -135,16 +155,20 @@ const log=uniqBy([...(cur.log?.[k]||[]),...(imp.log?.[k]||[])]).sort((a,b)=>Stri
 if(log.length)out.log[k]=log;
 const a=cur.chk?.[k]||{},b=imp.chk?.[k]||{},latest=String(a.d||'')>=String(b.d||'')?a:b,other=latest===a?b:a;
 if(Object.keys(a).length||Object.keys(b).length){
-const errors=log.filter(h=>h.g>1).length;
-let ok=[],lastDay='';
-for(const h of log){if(h.g>1)ok=[];else if(h.d&&h.d!==lastDay)ok.push(h.d);lastDay=h.d}
-const last=log[log.length-1];
-out.chk[k]={...b,...a,...latest,n:Math.max(log.length,a.n||0,b.n||0),e:Math.max(errors,a.e||0,b.e||0),ok};
-if(last){out.chk[k].g=last.g;out.chk[k].d=last.d}
+const grades=log.filter(h=>h.type!=='manual');
+const last=grades.at(-1);
+if(completeJournal(log)){
+const rebuilt=rebuildProgress(log,{...a,...b});out.chk[k]=rebuilt.chk;
+if(rebuilt.st!==null)out.st[k]=rebuilt.st;
+if(rebuilt.st===2&&rebuilt.chk.g===0&&rebuilt.chk.ok.length>=3&&spanDays(rebuilt.chk.ok)>=14){delete out.chk[k].due;delete out.plan[k]}
+}else{
+const errors=grades.filter(h=>h.g>1).length;
 const due=latest.due||other.due||last?.due;
+out.chk[k]={...b,...a,...latest,n:Math.max(grades.length,a.n||0,b.n||0),e:Math.max(errors,a.e||0,b.e||0)};
+if(last){out.chk[k].g=last.g;out.chk[k].d=last.d}
 if(due!==undefined)out.chk[k].due=due;else delete out.chk[k].due;
-const secureA=cur.st?.[k]==2&&a.g==0&&a.ok?.length>=3&&spanDays(a.ok)>=14,secureB=imp.st?.[k]==2&&b.g==0&&b.ok?.length>=3&&spanDays(b.ok)>=14,anchorA=secureA?String(a.ok.at(-1)||''):'',anchorB=secureB?String(b.ok.at(-1)||''):'',validSecureA=secureA&&!(last?.g>1&&String(last.d||'')>anchorA),validSecureB=secureB&&!(last?.g>1&&String(last.d||'')>anchorB),secured=validSecureA||validSecureB||(out.st[k]==2&&last?.g===0&&ok.length>=3&&spanDays(ok)>=14);
-if(secured){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=ok;delete out.chk[k].due;delete out.plan[k]}else if(last&&last.g>1){out.st[k]=last.g==2?3:0}
+if(last&&last.g>1)out.st[k]=last.g==2?3:0;
+}
 }
 const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];
 }
@@ -217,7 +241,7 @@ function grade(g){const k=T.list[T.i].k,t=today();S.chk||={};S.log||={};const o=
 if(g>1){if(secured(k))x.was=t;x.due=g==2?plus(t,1):o?.g==3&&o.d==t?plus(t,1):t;x.g=g;x.run=0;x.ok=[];x.e++;S.st[k]=g==2?3:0;x.d=t}
 else if(first&&(!plan||t>=plan)){const recovering=!!o&&o.g>1;x.run=recovering?1:o&&o.g==g?o.run+1:1;const n=recovering?(g==0?3:2):g==0?[7,14,30,60][Math.min(x.run-1,3)]:[3,5,7][Math.min(x.run-1,2)];x.g=g;x.d=t;x.ok.push(t);S.st[k]=2;delete x.due;x.due=slot(plus(t,n),20)}
 // Early successes and additional same-day checks are journaled but never move the due date or advance the success streak.
-if(effective)delete S.plan?.[k];log.push({type:'grade',d:t,g,due:x.due,plan,at:Date.now()});T.res[g]++;T.i++;if(T.id){const z=S.ses[T.id];z.i=T.i;z.res=[...T.res];if(T.i>=T.list.length){S.hist.push({s:z.s,m:z.m,c:z.c,res:z.res,d:today()});delete S.ses[T.id]}}save();ask()}
+if(effective)delete S.plan?.[k];log.push({type:'grade',d:t,g,effective,due:x.due,plan,at:Date.now()});T.res[g]++;T.i++;if(T.id){const z=S.ses[T.id];z.i=T.i;z.res=[...T.res];if(T.i>=T.list.length){S.hist.push({s:z.s,m:z.m,c:z.c,res:z.res,d:today()});delete S.ses[T.id]}}save();ask()}
 let mon;const iso=d=>d.toLocaleDateString('sv');
 function day(d){const t=today(),done=[],miss=[],plan=[];for(const[k,l]of Object.entries(S.log)){if(l.some(x=>x.type!=='manual'&&x.d==d))done.push(k);if(l.some(x=>x.type!=='manual'&&x.plan==d&&x.d>d))miss.push(k)}
 if(d==t)plan.push(...dueKeys());else for(const[k,x]of Object.entries(S.chk||{})){if(x.due==d)(d<t?miss:plan).push(k);else if(d==today(1)&&x.g==3&&x.d==t)plan.push(k)}if(d!=t)for(const[k,p]of Object.entries(S.plan||{}))if(p==d)(d<t?miss:plan).push(k);return{done,miss:[...new Set(miss)],plan}}
