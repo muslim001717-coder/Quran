@@ -11,7 +11,7 @@ const end = html.indexOf('\nlet mon;', start);
 if (start < 0 || end < 0) throw new Error('Cannot locate grade() in index.html');
 const gradeSource = html.slice(start, end);
 
-function setup(day = '2026-12-31', prior = {}) {
+function setup(day = '2026-12-31', prior = {}, secureFn = () => false) {
   const ctx = {
     day,
     S: { st: {}, chk: {}, log: {}, plan: {}, ...prior },
@@ -24,7 +24,7 @@ function setup(day = '2026-12-31', prior = {}) {
     },
     slot: d => d,
     dueDate: k => ctx.S.chk?.[k]?.due || ctx.S.plan?.[k] || null,
-    secured: () => false,
+    secured: secureFn,
     save: () => {},
     ask: () => {},
   };
@@ -294,7 +294,7 @@ test('a previously secured verse must rebuild three-day-separated successes afte
       {d:'2026-12-08',g:0,due:'2026-12-22'},
       {d:'2026-12-22',g:0,due:'2027-01-21'},
     ]},
-  });
+  }, () => true);
   rate(c, 2);
   assert.equal(c.S.chk['86:1'].was, '2026-12-31');
   assert.equal(c.S.chk['86:1'].ok.length, 0);
