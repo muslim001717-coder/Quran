@@ -228,18 +228,6 @@ app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>�
 function pickDay(d){const x=day(d),sec=(t,l)=>l.length?`<p><b>${t}</b></p><div class="row">${l.map(k=>`<button onclick="story('${k}')">${k}</button>`).join('')}</div>`:'';
 $('#dd').innerHTML=`<div class="c"><h2>${d}</h2>${sec('Повторить',x.plan)+sec('Выполнено',x.done)+sec('Пропущено',x.miss)||'<p class="m">Ничего нет.</p>'}<div id="st"></div></div>`}
 function story(k){const x=S.chk?.[k];$('#st').innerHTML=`<p><b>Аят ${k}</b><br><span class="m">${level(k)}${x?.was?', был закреплён до '+x.was:''}. Проверок: ${x?.n||0}. Следующее повторение: ${dueDate(k)||'не задано'}</span></p>`+(S.log[k]||[]).slice().reverse().map(h=>`<p class="m">${h.d}: ${G[h.g]}, затем ${h.due}</p>`).join('')}
-function retentionStats(logs){
-const planned=[],early=[];
-for(const l0 of Object.values(logs||{})){
-const l=(l0||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(Number.isFinite(a.at)&&Number.isFinite(b.at)?a.at-b.at:0));
-const byDay=new Map();
-for(const h of l){if(!h.d||!h.plan)continue;const eligible=h.d>=h.plan;(eligible?planned:early).push(h);if(eligible&&!byDay.has(h.d))byDay.set(h.d,h)}
-const days=[...byDay.values()].sort((a,b)=>String(a.d).localeCompare(String(b.d)));
-if(days.length)planned.push(days.at(-1));
-}
-const earlyDays=new Set(early.map(h=>h.d+'|'+h.plan));
-return {latest:planned.filter((h,i)=>false),early:earlyDays.size};
-}
 function retentionSummary(logs){
 const votes=[],early=new Set();
 for(const l0 of Object.values(logs||{})){
