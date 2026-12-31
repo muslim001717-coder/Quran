@@ -144,7 +144,7 @@ if(last){out.chk[k].g=last.g;out.chk[k].d=last.d}
 const due=latest.due||other.due||last?.due;
 if(due!==undefined)out.chk[k].due=due;else delete out.chk[k].due;
 const secureA=cur.st?.[k]==2&&a.g==0&&a.ok?.length>=3&&spanDays(a.ok)>=14,secureB=imp.st?.[k]==2&&b.g==0&&b.ok?.length>=3&&spanDays(b.ok)>=14,anchorA=secureA?String(a.ok.at(-1)||''):'',anchorB=secureB?String(b.ok.at(-1)||''):'',validSecureA=secureA&&!(last?.g>1&&String(last.d||'')>anchorA),validSecureB=secureB&&!(last?.g>1&&String(last.d||'')>anchorB),secured=validSecureA||validSecureB||(out.st[k]==2&&last?.g===0&&ok.length>=3&&spanDays(ok)>=14);
-if(secured){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=ok;delete out.chk[k].due;delete out.plan[k]}
+if(secured){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=ok;delete out.chk[k].due;delete out.plan[k]}else if(last&&last.g>1){out.st[k]=last.g==2?3:0}
 }
 const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];
 }
