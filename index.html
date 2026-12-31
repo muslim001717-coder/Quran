@@ -139,7 +139,7 @@ let ok=[],lastDay='';
 for(const h of log){if(h.g>1)ok=[];else if(h.d&&h.d!==lastDay)ok.push(h.d);lastDay=h.d}
 const last=log[log.length-1];
 out.chk[k]={...b,...a,...latest,n:Math.max(log.length,a.n||0,b.n||0),e:Math.max(errors,a.e||0,b.e||0),ok:uniqBy(ok.map(d=>({d}))).map(x=>x.d)};
-if(last){out.chk[k].g=last.g;out.chk[k].d=last.d;if(last.due!==undefined)out.chk[k].due=last.due;else delete out.chk[k].due}if(secureA||secureB){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=secureA?a.ok:b.ok;delete out.chk[k].due}
+if(last){out.chk[k].g=last.g;out.chk[k].d=last.d;if(last.due!==undefined)out.chk[k].due=last.due;else delete out.chk[k].due}if(secureA||secureB){out.st[k]=2;out.chk[k].g=0;out.chk[k].ok=secureA?a.ok:b.ok;delete out.chk[k].due;delete out.plan[k]}
 else if(a.due&&b.due)out.chk[k].due=String(a.due)<=String(b.due)?a.due:b.due;
 }
 const p=[cur.plan?.[k],imp.plan?.[k]].filter(Boolean).sort();if(p.length)out.plan[k]=p[0];
