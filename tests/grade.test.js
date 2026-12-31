@@ -605,6 +605,30 @@ test('complete imported journal overrides stale secured snapshot after a later e
   assert.equal(merged.plan['86:1'], undefined);
 });
 
+test('import does not restore a cleared consolidation streak after manual status changes', () => {
+  const current = {
+    st:{'86:1':2},
+    chk:{'86:1':{n:3,e:0,run:3,ok:['2026-12-01','2026-12-08','2026-12-22'],g:0,d:'2026-12-22',due:'2027-01-21'}},
+    log:{},plan:{},
+  };
+  const imported = {
+    st:{'86:1':2},
+    chk:{'86:1':{n:3,e:0,run:3,ok:['2026-12-01','2026-12-08','2026-12-22'],g:0,d:'2026-12-22',due:'2027-01-21'}},
+    log:{'86:1':[
+      {type:'grade',d:'2026-12-01',g:0,effective:true,due:'2026-12-08',at:1},
+      {type:'grade',d:'2026-12-08',g:0,effective:true,due:'2026-12-22',at:2},
+      {type:'grade',d:'2026-12-22',g:0,effective:true,due:'2027-01-21',at:3},
+      {type:'manual',st:1,d:'2026-12-23',g:0,gradeDate:'2026-12-22',run:0,ok:[],due:'2027-01-21',at:4},
+      {type:'manual',st:2,d:'2026-12-24',g:0,gradeDate:'2026-12-22',run:0,ok:[],due:'2027-01-21',at:5},
+    ]},
+    plan:{},
+  };
+  const merged = runMerge(current, imported);
+  assert.equal(merged.st['86:1'], 2);
+  assert.equal(merged.chk['86:1'].run, 0);
+  assert.deepEqual(Array.from(merged.chk['86:1'].ok), []);
+});
+
 test('incomplete legacy journal does not erase an existing progress snapshot', () => {
   const current = {
     st:{'86:1':2},
