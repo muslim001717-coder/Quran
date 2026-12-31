@@ -12,10 +12,10 @@ if (start < 0 || end < 0) throw new Error('Cannot locate grade() in index.html')
 const gradeSource = html.slice(start, end);
 
 function setup(day = '2026-12-31', prior = {}) {
-  const ctx = {
+  const ctx = { day,
     S: { st: {}, chk: {}, log: {}, plan: {}, ...prior },
     T: { list: [{ k: '86:1' }], i: 0, res: [0, 0, 0, 0] },
-    today: () => day,
+    today: () => ctx.day,
     plus: (d, n) => {
       const x = new Date(d + 'T12:00:00');
       x.setDate(x.getDate() + n);
@@ -76,7 +76,7 @@ test('checks on different days are both recorded in chronological order', () => 
   const c = setup('2026-12-31');
   c.runGrade(0);
   c.T.i = 0;
-  c.today = () => '2027-01-01';
+  c.day = '2027-01-01';
   c.runGrade(1);
   assert.deepEqual(Array.from(c.S.log['86:1'], h => h.d), ['2026-12-31', '2027-01-01']);
   assert.deepEqual(Array.from(c.S.log['86:1'], h => h.g), [0, 1]);
