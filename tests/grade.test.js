@@ -284,3 +284,26 @@ test('daily plan moves a due difficult verse to scheduled review instead of doub
   assert.deepEqual(Array.from(p.rev), ['86:1']);
   assert.equal(p.hard.includes('86:1'), false);
 });
+
+test('a previously secured verse must rebuild three-day-separated successes after an error', () => {
+  const c = setup('2026-12-31', {
+    st: {'86:1': 2},
+    chk: {'86:1': {n:3,e:0,run:3,ok:['2026-12-01','2026-12-08','2026-12-22'],g:0,d:'2026-12-22',due:'2027-01-21'}},
+    log: {'86:1': [
+      {d:'2026-12-01',g:0,due:'2026-12-08'},
+      {d:'2026-12-08',g:0,due:'2026-12-22'},
+      {d:'2026-12-22',g:0,due:'2027-01-21'},
+    ]},
+  });
+  rate(c, 2);
+  assert.equal(c.S.chk['86:1'].was, '2026-12-31');
+  assert.equal(c.S.chk['86:1'].ok.length, 0);
+  assert.equal(c.S.st['86:1'], 3);
+  rate(c, 0, '2027-01-01');
+  rate(c, 0, '2027-01-04');
+  rate(c, 0, '2027-01-18');
+  const secureSource = html.slice(html.indexOf('const plus='), html.indexOf('function migrate()'));
+  const ctx = {S:c.S, span:l => l.length ? (Date.parse(l.at(-1))-Date.parse(l[0]))/86400000 : 0};
+  vm.runInNewContext(secureSource + '\nthis.isSecured = secured;', ctx);
+  assert.equal(ctx.isSecured('86:1'), true);
+});
