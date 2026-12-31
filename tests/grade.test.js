@@ -419,10 +419,10 @@ test('early-check count is per verse and day, not collapsed across verses', () =
 
 function runAudit(logs, chk, st) {
   const start = html.indexOf('function gradeEvents(');
-  const end = html.indexOf('\\nfunction retentionSummary(', start);
+  const end = html.indexOf('\nfunction retentionSummary(', start);
   if (start < 0 || end < 0) throw new Error('Cannot locate progress audit helpers');
   const ctx = {};
-  vm.runInNewContext(html.slice(start, end) + '\\nthis.run = progressAudit;', ctx);
+  vm.runInNewContext(html.slice(start, end) + '\nthis.run = progressAudit;', ctx);
   return ctx.run(logs, chk, st);
 }
 
