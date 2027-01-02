@@ -90,6 +90,39 @@ progress{width:100%;accent-color:var(--acc)}h1,h2{line-height:1.2}
  .stat-grid .stat{padding:8px;}
  .calendar-grid{gap:2px;}
 }
+
+/* Tafsir and study pages: iPhone reading layout */
+@media(max-width:430px){
+ #md{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;padding:4px 0 8px;margin:4px 0 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ #md button{flex:0 0 auto;min-height:44px}
+ #ls{min-width:0}
+ #ls>h2{margin:1.15em 0 .65em;padding-bottom:7px;border-bottom:1px solid var(--line)}
+ #ls>.c{padding:13px 12px;margin:10px 0;overflow:hidden}
+ #ls .ar{font-size:clamp(29px,8vw,34px);line-height:2.15;overflow-wrap:anywhere;word-break:normal;text-align:right}
+ #ls .s{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:10px 12px;direction:rtl;margin:12px 0}
+ #ls .s>span{flex:0 1 auto;min-width:0;max-width:100%;padding:2px 1px}
+ #ls .s .a{display:inline-block;font-size:clamp(24px,6.8vw,29px);line-height:1.8;padding:0 2px}
+ #ls .s small{max-width:10em;font-size:13px;line-height:1.55;white-space:normal;overflow-wrap:anywhere;margin:0 auto}
+ #ls .g .s small{filter:blur(5px);user-select:none}
+ #ls .r .s .a{filter:blur(5px);user-select:none}
+ #ls .s small.open,#ls .r .s .a.open{filter:none}
+ #ls button{min-height:44px}
+ #ls details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0;background:var(--card)}
+ #ls details summary{min-height:28px;padding:5px 0;color:var(--acc);font-weight:650;cursor:pointer}
+ #ls details img{display:block;width:100%;height:auto;object-fit:contain;margin:10px auto}
+ #ls .c>p{overflow-wrap:anywhere}
+ .study-catalog .c{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px}
+ .study-catalog .c .m,.study-catalog .c progress{grid-column:1/-1}
+ .study-catalog .c button{grid-column:1/-1;justify-self:start;min-width:110px}
+ .study-catalog .ar{font-size:25px;line-height:1.5}
+ .legacy-lesson .ar{font-size:32px;line-height:2.15}
+ .legacy-lesson .c{overflow:hidden}
+ .legacy-lesson .row input{flex:1 1 120px;min-width:0}
+}
+@media(max-width:360px){
+ #ls .s{gap:8px 9px}
+ #ls .s small{font-size:12px;max-width:8.5em}
+}
 </style></head><body><main id="app">Загрузка…</main><script>
 const $=s=>document.querySelector(s),app=$('#app'),API='https://api.quran.com/api/v4';
 let S={st:{},rd:{},last:{h:'86:1',r:'107:1'},cur:{h:86,r:107},rv:{},cards:{},next:{h:'',r:''}};
@@ -155,10 +188,10 @@ async function show(){pg=Math.min(Math.max(pg,1),pdf.numPages);const p=await pdf
 app.innerHTML=`<div class="row"><button onclick="render()">К суре</button><button onclick="pg--;show()">Предыдущая</button><button class="p" onclick="pg++;show()">Следующая</button><span class="m">стр. ${pg}</span></div>`;app.append(c)}
 let lm=0;async function lesson(){const L=await get('lesson');S.lsn||={};
 if(!L){app.innerHTML=`<button onclick="home()">Назад</button><p>Выберите файл урока (lesson-maun.json).</p><input type="file" accept=".json,application/json" onchange="imp(this.files[0])">`;return}
-app.innerHTML=`<div class="row"><button onclick="catalog()">Назад</button><b>${esc(L.title)}</b></div><div class="row">${['Разбор','Без перевода','С русского'].map((n,i)=>`<button class="${lm==i?'p':''}" onclick="lm=${i};lesson()">${n}</button>`).join('')}</div>
+app.innerHTML=`<div class="legacy-lesson"><div class="row"><button onclick="catalog()">Назад</button><b>${esc(L.title)}</b></div><div class="row">${['Разбор','Без перевода','С русского'].map((n,i)=>`<button class="${lm==i?'p':''}" onclick="lm=${i};lesson()">${n}</button>`).join('')}</div>
 <p class="m">Выучено ${L.s.filter(x=>S.lsn[x[0]]).length} из ${L.s.length}. Размытую строку можно открыть нажатием.</p>
 ${L.s.map((x,i)=>`<div class="c"><div class="ar ${lm==2?'hide':''}" >${x[0].split(' ').map(w=>`<span class="w" onclick="pick(this,${i})">${esc(w)}</span>`).join(' ')}</div><p class="${lm==1?'hide':''}" onclick="this.classList.remove('hide')">${esc(x[1])}</p><div class="row"><button onclick="say(${i})">▶ Слушать</button><button onclick="learn(${i})">${S.lsn[x[0]]?'Выучено ✓':'Выучил'}</button></div><div id="y${i}"></div></div>`).join('')}
-<div class="c"><h2>Слова</h2>${L.w.map((w,i)=>`<div class="row"><span class="ar" style="font-size:26px">${esc(w[0])}</span><span>${esc(w[1])}</span><button onclick="card(${i},this)">В карточки</button></div>`).join('')}<div class="row"><input id="ka" placeholder="Своё слово" dir="rtl"><input id="kr" placeholder="Перевод"><button onclick="own()">Добавить</button></div></div>`;window.L=L}
+<div class="c"><h2>Слова</h2>${L.w.map((w,i)=>`<div class="row"><span class="ar" style="font-size:26px">${esc(w[0])}</span><span>${esc(w[1])}</span><button onclick="card(${i},this)">В карточки</button></div>`).join('')}<div class="row"><input id="ka" placeholder="Своё слово" dir="rtl"><input id="kr" placeholder="Перевод"><button onclick="own()">Добавить</button></div></div></div>`;window.L=L}
 async function imp(f){try{const j=JSON.parse(await f.text());if(!j.s||!j.w)throw 0;await put('lesson',j);lesson()}catch(e){alert('Это не файл урока')}}
 function say(i){player.pause();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(L.s[i][0]);u.lang='ar-SA';u.rate=.8;speechSynthesis.speak(u)}
 function learn(i){const k=L.s[i][0],y=scrollY;S.lsn[k]=!S.lsn[k];save();lesson().then(()=>scrollTo(0,y))}
@@ -283,7 +316,7 @@ async function lesData(n){return await get('les:'+n)}
 async function catalog(){leave();cClose();app.textContent='Загрузка…';try{const ch=await chapters(),rows=[];for(const c of[...ch].sort((a,b)=>a.id-b.id)){const L=await lesData(c.id),old=c.id==107&&await get('lesson');let done,all,kind;
 if(L){all=L.A.length+L.T.length;done=Object.values(S.les?.[c.id]?.done||{}).filter(Boolean).length;kind='урок по учебнику'}else if(old){all=old.s.length;done=old.s.filter(x=>S.lsn?.[x[0]]).length;kind='урок по учебнику'}else{all=c.len;done=Object.keys(S.rd).filter(k=>k.startsWith(c.id+':')).length;kind='перевода из вашего учебника пока нет'}
 rows.push(`<div class="c"><b>${c.id}. ${ru(c.id)}</b> <span class="ar">${c.ar}</span><p class="m">Аятов: ${c.len}. ${kind}. Изучено ${done} из ${all}</p><progress max="${all}" value="${done}"></progress><button class="p" onclick="openLes(${c.id})">${S.les?.[c.id]?'Продолжить':'Открыть'}</button></div>`)}
-app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>Уроки тафсира</b></div>${S.lastLes?`<button class="p" onclick="openLes(${S.lastLes})">Продолжить: ${ru(S.lastLes)}</button>`:''}<label class="m"><p>Загрузить файл урока <input type="file" accept=".json,application/json" onchange="lesImport(this.files[0])"></p></label>${rows.join('')}`}catch(e){fail(e)}}
+app.innerHTML=`<div class="study-catalog"><div class="row"><button onclick="home()">Назад</button><b>Уроки тафсира</b></div>${S.lastLes?`<button class="p" onclick="openLes(${S.lastLes})">Продолжить: ${ru(S.lastLes)}</button>`:''}<label class="m"><p>Загрузить файл урока <input type="file" accept=".json,application/json" onchange="lesImport(this.files[0])"></p></label>${rows.join('')}</div>`}catch(e){fail(e)}}
 async function lesImport(f){try{const j=JSON.parse(await f.text());if(j.s&&j.w){await put('lesson',j);return openLes(107)}if(!(j.n>=78&&j.n<=114)||!j.A||!j.T||!j.q)throw 0;await put('les:'+j.n,j);openLes(j.n)}catch(e){alert('Это не файл урока. Ничего не изменено.')}}
 async function openLes(n){leave();cClose();try{S.lastLes=n;(S.les||={})[n]||={done:{}};S.les[n].done||={};save();if(n==107&&!await lesData(n)&&await get('lesson'))return lesson();const L=await lesData(n);if(L)return lesView(L);
 const V0=await verses(n);app.innerHTML=`<div class="row"><button onclick="catalog()">Каталог</button><b>${ru(n)}</b></div><p class="m">Перевода и подстрочника из вашего учебника для этой суры пока нет. Нажмите на слово, чтобы добавить свой перевод.</p>${V0.map((v,i)=>`<div class="c"><div class="m">Аят ${i+1}</div><div class="ar">${v.w.map(w=>`<span class="w" onclick="cPop(this.textContent,'${ru(n)}, аят ${i+1}')">${esc(w.a)}</span>`).join(' ')}</div></div>`).join('')}<div class="row"><button onclick="open_('r',${n}).then(book)">Книга шейха</button><button onclick="open_('r',${n})">Обычный просмотр (перевод Кулиева)</button></div>`}catch(e){fail(e)}}
