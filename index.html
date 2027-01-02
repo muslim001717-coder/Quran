@@ -91,6 +91,10 @@ progress{width:100%;accent-color:var(--acc)}h1,h2{line-height:1.2}
  .calendar-grid{gap:2px;}
 }
 
+/* Word morphology panel */
+.word-morph{border-top:1px solid var(--line);margin:10px 0;padding-top:8px}
+.word-morph summary{color:var(--acc);font-weight:650;cursor:pointer;padding:5px 0}
+.word-morph p{margin:7px 0;overflow-wrap:anywhere}
 /* Tafsir and study pages: iPhone reading layout */
 @media(max-width:430px){
  #md{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;padding:4px 0 8px;margin:4px 0 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
@@ -226,8 +230,12 @@ const clean=w=>w.replace(/[،.{}()*:؛؟!«»﴿﴾]/g,'').trim(),bare=w=>clean(
 const meta=w=>(S.cardMeta||={})[w]||={src:[],date:today(),known:false};
 function addSrc(w,src){const m=meta(w);if(src&&!m.src.includes(src))m.src.push(src)}
 function cClose(){$('#pop')?.remove()}
-function cPop(w,src){w=clean(w);if(!w)return;cClose();S.cards||={};const same=S.cards[w]!==undefined,near=same?w:Object.keys(S.cards).find(x=>bare(x)==bare(w)),d=document.createElement('div');d.id='pop';d.className='c';d.style='position:fixed;left:10px;right:10px;bottom:env(safe-area-inset-bottom,0px);border:2px solid var(--acc);z-index:5';
-d.innerHTML=`<div class="ar">${esc(w)}</div>${near?`<p>${same?'Это слово уже есть':'Есть похожее (отличаются огласовки)'}: <b dir="rtl">${esc(near)}</b>, ${esc(S.cards[near])}</p><button class="p" id="op">Открыть карточку</button>`:''}${same?'':`<p><input id="tr" placeholder="Ваш перевод"></p><button class="p" id="ad">${near?'Добавить отдельно':'Добавить в карточки'}</button>`} <button id="no">Отмена</button>`;
+const MORPH={
+ 'يستقيم':{lemma:'اِسْتَقَامَ',past:'اِسْتَقَامَ — истак̣ама',present:'يَسْتَقِيمُ — йастак̣иму',masdar:'اِسْتِقَامَةٌ — исти̣кама',root:'ق و م',pattern:'X порода (اِسْتَفْعَلَ)',meaning:'быть прямым, придерживаться правильного пути; выпрямляться, становиться правильным',note:'В этом фрагменте: «выравнивается / становится правильным». Это значение передаёт контекст, а не единственный перевод глагола.'}
+};
+function morphData(w){return MORPH[bare(w)]||null}
+function cPop(w,src){w=clean(w);if(!w)return;cClose();S.cards||={};const same=S.cards[w]!==undefined,near=same?w:Object.keys(S.cards).find(x=>bare(x)==bare(w)),morph=morphData(w),d=document.createElement('div');d.id='pop';d.className='c';d.style='position:fixed;left:10px;right:10px;bottom:env(safe-area-inset-bottom,0px);border:2px solid var(--acc);z-index:5;max-height:72vh;overflow-y:auto;box-sizing:border-box';
+d.innerHTML=`<div class="ar">${esc(w)}</div>${near?`<p>${same?'Это слово уже есть':'Есть похожее (отличаются огласовки)'}: <b dir="rtl">${esc(near)}</b>, ${esc(S.cards[near])}</p><button class="p" id="op">Открыть карточку</button>`:''}${morph?`<details open class="word-morph"><summary>Разбор слова</summary><p><b>Основная форма:</b> <span dir="rtl">${esc(morph.lemma)}</span></p><p><b>Мاضي — прошедшее:</b> ${esc(morph.past)}</p><p><b>مضارع — настоящее:</b> ${esc(morph.present)}</p><p><b>Масдар:</b> <span dir="rtl">${esc(morph.masdar.split(' — ')[0])}</span> — ${esc(morph.masdar.split(' — ')[1])}</p><p><b>Корень:</b> <span dir="rtl">${esc(morph.root)}</span></p><p><b>Порода:</b> ${esc(morph.pattern)}</p><p><b>Общее значение:</b> ${esc(morph.meaning)}</p><p class="m">${esc(morph.note)}</p></details>`:''}${same?'':`<p><input id="tr" placeholder="Ваш перевод"></p><button class="p" id="ad">${near?'Добавить отдельно':'Добавить в карточки'}</button>`} <button id="no">Отмена</button>`;
 document.body.append(d);if(same){addSrc(w,src);save()}$('#no').onclick=cClose;if(near)$('#op').onclick=()=>cards(near);if(!same)$('#ad').onclick=()=>{const r=$('#tr').value.trim();if(!r)return $('#tr').focus();S.cards[w]=r;addSrc(w,src);save();cClose()}}
 function cPut(w,r,src){S.cards||={};if(S.cards[w]!==undefined&&S.cards[w]!==r){cPop(w,src);return false}S.cards[w]=r;addSrc(w,src);save();return true}
 function cards(q=''){leave();cClose();S.cards||={};app.innerHTML=`<div class="row screen-head"><button onclick="home()">Назад</button><b>Мои слова</b><button class="p" onclick="review()">Повторять</button></div><input id="find" placeholder="Поиск по-арабски или по-русски" oninput="cList()"><p class="m" id="cnt"></p><div id="l"></div><p><button onclick="oldCopy()">Сохранить копию данных до обновления</button></p>`;$('#find').value=q;cList()}
