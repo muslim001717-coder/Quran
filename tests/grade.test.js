@@ -641,3 +641,99 @@ test('incomplete legacy journal does not erase an existing progress snapshot', (
   assert.equal(merged.chk['86:1'].n,2);
   assert.deepEqual(Array.from(merged.chk['86:1'].ok),['2026-12-01','2026-12-08']);
 });
+
+
+function dailyHardLimit(reviewCount, dailyMinutes = 20) {
+  const start = html.indexOf('function dailyHardLimit(');
+  const end = html.indexOf('\nfunction dayPlan()', start);
+  if (start < 0 || end < 0) throw new Error('Cannot locate dailyHardLimit() in index.html');
+  const ctx = { S: { settings: { dailyMinutes: 20 } } };
+  vm.runInNewContext(html.slice(start, end) + '\nthis.limit = dailyHardLimit;', ctx);
+  ctx.S.settings.dailyMinutes = dailyMinutes;
+  return ctx.limit(reviewCount);
+}
+
+test('daily plan keeps up to five hard verses on light review days', () => {
+  assert.equal(dailyHardLimit(0), 5);
+  assert.equal(dailyHardLimit(8), 5);
+});
+
+test('daily plan reduces optional hard verses as scheduled reviews increase', () => {
+  assert.equal(dailyHardLimit(9), 4);
+  assert.equal(dailyHardLimit(12), 3);
+  assert.equal(dailyHardLimit(16), 1);
+  assert.equal(dailyHardLimit(18), 0);
+});
+
+test('daily hard-verse limit never postpones scheduled reviews', () => {
+  assert.equal(dailyHardLimit(30), 0);
+});
+
+
+test('daily plan adjusts optional hard verses to the selected session duration', () => {
+  assert.equal(dailyHardLimit(0, 15), 2);
+  assert.equal(dailyHardLimit(0, 20), 5);
+  assert.equal(dailyHardLimit(0, 30), 8);
+  assert.equal(dailyHardLimit(12, 15), 0);
+  assert.equal(dailyHardLimit(12, 30), 6);
+});
+
+
+test('new hifz practice modes are wired into the sura screen', () => {
+  assert.match(html, /Повторить всю суру/);
+  assert.match(html, /Связки аятов/);
+  assert.match(html, /function startFullSura\(/);
+  assert.match(html, /function startLinks\(/);
+  assert.match(html, /linkContext/);
+});
+
+test('progress map, monthly goal and weekly report are available', () => {
+  assert.match(html, /function progressMap\(/);
+  assert.match(html, /function monthlyProgress\(/);
+  assert.match(html, /function weeklyReport\(/);
+  assert.match(html, /function insights\(/);
+  assert.match(html, /Цели и отчёты/);
+});
+
+function extractedFunction(name, nextName, context) {
+  const start = html.indexOf('function ' + name + '(');
+  const end = html.indexOf('\nfunction ' + nextName + '(', start);
+  if (start < 0 || end < 0) throw new Error('Cannot locate ' + name);
+  const ctx = context || {};
+  vm.runInNewContext(html.slice(start, end) + '\nthis.fn = ' + name + ';', ctx);
+  return { fn: ctx.fn, ctx };
+}
+
+test('monthly goal counts unique verses with effective successful planned reviews only', () => {
+  const { fn } = extractedFunction('monthlyProgress', 'weeklyReport', {
+    today: () => '2027-01-02',
+    S: { log: {
+      '86:1': [{ type: 'grade', d: '2027-01-01', g: 0, effective: true }],
+      '86:2': [{ type: 'grade', d: '2027-01-01', g: 0, plan: '2027-01-03' }],
+      '86:3': [{ type: 'grade', d: '2027-01-01', g: 2, effective: true }],
+      '86:4': [{ type: 'grade', d: '2026-12-31', g: 0, effective: true }]
+    } },
+    gradeEvents: l => l.filter(x => x.type !== 'manual')
+  });
+  assert.equal(fn(), 1);
+});
+
+test('weekly report counts distinct verses and active days', () => {
+  const { fn } = extractedFunction('weeklyReport', 'progressMap', {
+    today: n => {
+      const d = new Date('2027-01-07T12:00:00');
+      d.setDate(d.getDate() + n);
+      return d.toLocaleDateString('sv');
+    },
+    S: { log: {
+      '86:1': [{ type: 'grade', d: '2027-01-02', g: 0 }],
+      '86:2': [{ type: 'grade', d: '2027-01-02', g: 1 }],
+      '86:3': [{ type: 'grade', d: '2027-01-05', g: 2 }]
+    } },
+    gradeEvents: l => l.filter(x => x.type !== 'manual')
+  });
+  const report = fn();
+  assert.equal(report.sessions, 2);
+  assert.equal(report.total, 3);
+  assert.equal(report.ok, 2);
+});
