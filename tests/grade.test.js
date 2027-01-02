@@ -643,12 +643,13 @@ test('incomplete legacy journal does not erase an existing progress snapshot', (
 });
 
 
-function dailyHardLimit(reviewCount) {
+function dailyHardLimit(reviewCount, dailyMinutes = 20) {
   const start = html.indexOf('function dailyHardLimit(');
   const end = html.indexOf('\nfunction dayPlan()', start);
   if (start < 0 || end < 0) throw new Error('Cannot locate dailyHardLimit() in index.html');
-  const ctx = {};
+  const ctx = { S: { settings: { dailyMinutes: 20 } } };
   vm.runInNewContext(html.slice(start, end) + '\nthis.limit = dailyHardLimit;', ctx);
+  ctx.S.settings.dailyMinutes = dailyMinutes;
   return ctx.limit(reviewCount);
 }
 
@@ -666,4 +667,13 @@ test('daily plan reduces optional hard verses as scheduled reviews increase', ()
 
 test('daily hard-verse limit never postpones scheduled reviews', () => {
   assert.equal(dailyHardLimit(30), 0);
+});
+
+
+test('daily plan adjusts optional hard verses to the selected session duration', () => {
+  assert.equal(dailyHardLimit(0, 15), 2);
+  assert.equal(dailyHardLimit(0, 20), 5);
+  assert.equal(dailyHardLimit(0, 30), 8);
+  assert.equal(dailyHardLimit(12, 15), 0);
+  assert.equal(dailyHardLimit(12, 30), 6);
 });
