@@ -168,7 +168,7 @@ app.innerHTML=`<div class="row surah-head"><button onclick="home()">← Наза
 <div class="row">С <select id="a">${opts}</select> по <select id="b">${opts.replace(`value="${V.length-1}"`,`value="${V.length-1}" selected`)}</select> · повторов <input id="n" type="number" min="1" max="50" value="1" style="width:4em"></div>
 <div class="row"><button class="p" onclick="range()">Слушать диапазон</button><button onclick="player.pause();queue=[]">Стоп</button></div></details>
 <details class="tool-group"><summary>Отображение и тафсир</summary>
-<div class="row"><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hid=!hid;render()">${hid?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button>${h?`<button onclick="trh=!trh;render()">${trh?'Показать':'Скрыть'} перевод</button>`:''}</div></details>
+<div class="row">${h?'':`<button onclick="book()">Тафсир аль-Усаймина</button>`}<button onclick="hid=!hid;render()">${hid?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button>${h?`<button onclick="trh=!trh;render()">${trh?'Показать':'Скрыть'} перевод</button>`:''}</div></details>
 ${h?`<details class="tool-group"><summary>Инструменты хифза</summary><div class="row"><button class="p" onclick="check(sura)">Проверить себя</button><button onclick="startFullSura(sura)">Повторить всю суру</button><button onclick="startLinks(sura)">Связки аятов</button></div><div class="row"><button class="danger-action" onclick="sura_()">Вся сура выучена</button></div></details>`:''}
 </div></div>
 ${V.map((v,i)=>`<div class="c verse-card" id="v${i}"><div class="m">Аят ${v.k}${h?', '+level(v.k):''}${S.last[mode]==v.k?', вы здесь':''}</div>
