@@ -18,7 +18,8 @@ button,select,input{font:inherit;color:var(--ink);background:var(--card);border:
 .m{color:var(--mute);font-size:14px}.hide{filter:blur(9px);user-select:none}
 progress{width:100%;accent-color:var(--acc)}h1,h2{line-height:1.2}
 .s{display:flex;flex-wrap:wrap;direction:rtl;gap:6px 10px}.s>span{text-align:center}.s small{direction:ltr;display:block;max-width:9em;color:var(--mute);font-size:13px}.a{cursor:pointer}.s .a{display:block;font:400 27px/2 "Amiri Quran",serif}.g small:not(.open),.r .a:not(.open){filter:blur(6px)}
-/* iPhone layout: keep the existing palette, improve density and touch targets */
+
+/* Balanced iPhone layout */
 @media(max-width:430px){
  body{padding-left:12px;padding-right:12px;padding-bottom:calc(24px + env(safe-area-inset-bottom));}
  h1{font-size:1.75rem;margin:.55em 0 .7em;}
@@ -34,6 +35,25 @@ progress{width:100%;accent-color:var(--acc)}h1,h2{line-height:1.2}
  .repeat-list{margin:8px 0;}
  .repeat-list summary{cursor:pointer;color:var(--acc);font-weight:600;padding:7px 0;}
  .repeat-list p{margin:6px 0;overflow-wrap:anywhere;}
+ .surah-head{align-items:flex-start;gap:10px;}
+ .surah-title{display:flex;flex:1;min-width:0;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+ .surah-title .ar{font-size:27px;line-height:1.5;}
+ .toolbar{padding:10px;}
+ .tool-grid{display:grid;gap:7px;}
+ .tool-group{border:1px solid var(--line);border-radius:11px;padding:0 10px;background:var(--bg);}
+ .tool-group summary{padding:10px 2px;color:var(--acc);font-weight:650;cursor:pointer;min-height:24px;}
+ .tool-group[open] summary{border-bottom:1px solid var(--line);margin-bottom:8px;}
+ .tool-group .row{align-items:center;}
+ .tool-group label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+ .verse-card{scroll-margin-top:12px;}
+ .verse-card .ar{overflow-wrap:anywhere;}
+ .verse-actions{align-items:stretch;}
+ .verse-actions button,.verse-actions select{flex:1 1 auto;}
+ .danger-action{border-color:var(--gold);color:var(--gold);}
+}
+@media(max-width:360px){
+ .verse-actions button,.verse-actions select{flex-basis:100%;}
+ .surah-title .ar{font-size:25px;}
 }
 </style></head><body><main id="app">Загрузка…</main><script>
 const $=s=>document.querySelector(s),app=$('#app'),API='https://api.quran.com/api/v4';
@@ -72,15 +92,21 @@ async function open_(m,n){mode=m;sura=n;hid=false;S.cur[m]=n;if(!S.last[m].start
 const fail=e=>app.innerHTML=`<p>Не удалось загрузить данные (${esc(e.message)}). При первом открытии суры нужен интернет.</p><button onclick="location.reload()">Повторить</button>`;
 async function render(){const c=(await chapters()).find(x=>x.id==sura),h=mode=='h';
 const opts=V.map((v,i)=>`<option value="${i}">${i+1}</option>`).join('');
-app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>${c.n}</b><span class="ar">${c.ar}</span></div>
-<div class="c"><div class="row"><select onchange="reciter=this.value" id="rc">${[['Alafasy_128kbps','Аль-Афаси'],['Husary_128kbps','Аль-Хусари'],['Minshawy_Murattal_128kbps','Аль-Миншави'],['Abdul_Basit_Murattal_192kbps','Абдуль-Басит']].map(([v,n])=>`<option value="${v}" ${v==reciter?'selected':''}>${n}</option>`).join('')}</select></div>
-<div class="row">с <select id="a">${opts}</select> по <select id="b">${opts.replace(`value="${V.length-1}"`,`value="${V.length-1}" selected`)}</select> повторов <input id="n" type="number" min="1" max="50" value="1" style="width:4em"></div>
-<div class="row"><button class="p" onclick="range()">Слушать</button><button onclick="player.pause();queue=[]">Стоп</button><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hid=!hid;render()">${hid?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button>${h?`<button onclick="trh=!trh;render()">${trh?'Показать':'Скрыть'} перевод</button>`:''}</div>
-${h?`<div class="row"><button class="p" onclick="check(sura)">Проверить себя</button><button onclick="startFullSura(sura)">Повторить всю суру</button><button onclick="startLinks(sura)">Связки аятов</button><button onclick="sura_()">Вся сура выучена</button></div>`:''}</div>
-${V.map((v,i)=>`<div class="c" id="v${i}"><div class="m">Аят ${v.k}${h?', '+level(v.k):''}${S.last[mode]==v.k?', вы здесь':''}</div>
+app.innerHTML=`<div class="row surah-head"><button onclick="home()">← Назад</button><div class="surah-title"><b>${c.n}</b><span class="ar">${c.ar}</span></div></div>
+<div class="c toolbar">
+<div class="tool-grid">
+<details class="tool-group"><summary>Аудио и повторение</summary>
+<div class="row"><label>Чтец <select onchange="reciter=this.value" id="rc">${[['Alafasy_128kbps','Аль-Афаси'],['Husary_128kbps','Аль-Хусари'],['Minshawy_Murattal_128kbps','Аль-Миншави'],['Abdul_Basit_Murattal_192kbps','Абдуль-Басит']].map(([v,n])=>`<option value="${v}" ${v==reciter?'selected':''}>${n}</option>`).join('')}</select></label></div>
+<div class="row">С <select id="a">${opts}</select> по <select id="b">${opts.replace(`value="${V.length-1}"`,`value="${V.length-1}" selected`)}</select> · повторов <input id="n" type="number" min="1" max="50" value="1" style="width:4em"></div>
+<div class="row"><button class="p" onclick="range()">Слушать диапазон</button><button onclick="player.pause();queue=[]">Стоп</button></div></details>
+<details class="tool-group"><summary>Отображение и тафсир</summary>
+<div class="row"><button onclick="book()">Тафсир аль-Усаймина</button><button onclick="hid=!hid;render()">${hid?'Показать':'Скрыть'} ${h?'текст':'перевод'}</button>${h?`<button onclick="trh=!trh;render()">${trh?'Показать':'Скрыть'} перевод</button>`:''}</div></details>
+${h?`<details class="tool-group"><summary>Инструменты хифза</summary><div class="row"><button class="p" onclick="check(sura)">Проверить себя</button><button onclick="startFullSura(sura)">Повторить всю суру</button><button onclick="startLinks(sura)">Связки аятов</button></div><div class="row"><button class="danger-action" onclick="sura_()">Вся сура выучена</button></div></details>`:''}
+</div></div>
+${V.map((v,i)=>`<div class="c verse-card" id="v${i}"><div class="m">Аят ${v.k}${h?', '+level(v.k):''}${S.last[mode]==v.k?', вы здесь':''}</div>
 <div class="ar">${h?`<span id="t${i}" class="${hid?'hide':''}" onclick="eye(${i},false)">${esc(v.a)}</span>`:v.w.map((w,j)=>`<span class="w" tabindex="0" onclick="word(${i},${j})">${esc(w.a)}</span>`).join(' ')}</div>
 <p class="${(h?trh:hid)?'hide':''}" onclick="this.classList.remove('hide')">${esc(v.t)}</p>
-<div class="row"><button onclick="S.last[mode]='${v.k}';save();play(Array(+$('#n').value||1).fill(url('${v.k}')))">▶ Аят</button>
+<div class="row verse-actions"><button onclick="S.last[mode]='${v.k}';save();play(Array(+$('#n').value||1).fill(url('${v.k}')))">▶ Аят</button>
 ${h?`<select onchange="manual('${v.k}',+this.value);render()">${STAT.map((s,x)=>`<option value="${x}" ${(S.st[v.k]||0)==x?'selected':''}>${s}</option>`).join('')}</select><button id="e${i}" onclick="eye(${i})">${hid?'Показать':'Скрыть'} аят</button><button onclick="rec(this,'${v.k}')">Записать себя</button><button onclick="mine(this,'${v.k}')">Моя запись</button>`
 :`<button onclick="S.rd['${v.k}']=1;S.last.r='${v.k}';save();render()">${S.rd[v.k]?'Разобран ✓':'Отметить разобранным'}</button><button onclick="tafsir(${i})">Тафсир</button>`}</div><div id="x${i}"></div></div>`).join('')}`}
 function eye(i,on){const t=$('#t'+i);on=t.classList.toggle('hide',on);$('#e'+i).textContent=(on?'Показать':'Скрыть')+' аят'}
