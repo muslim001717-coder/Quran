@@ -17,7 +17,25 @@ button,select,input{font:inherit;color:var(--ink);background:var(--card);border:
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .m{color:var(--mute);font-size:14px}.hide{filter:blur(9px);user-select:none}
 progress{width:100%;accent-color:var(--acc)}h1,h2{line-height:1.2}
-.s{display:flex;flex-wrap:wrap;direction:rtl;gap:6px 10px}.s>span{text-align:center}.s small{direction:ltr;display:block;max-width:9em;color:var(--mute);font-size:13px}.a{cursor:pointer}.s .a{display:block;font:400 27px/2 "Amiri Quran",serif}.g small:not(.open),.r .a:not(.open){filter:blur(6px)}</style></head><body><main id="app">Загрузка…</main><script>
+.s{display:flex;flex-wrap:wrap;direction:rtl;gap:6px 10px}.s>span{text-align:center}.s small{direction:ltr;display:block;max-width:9em;color:var(--mute);font-size:13px}.a{cursor:pointer}.s .a{display:block;font:400 27px/2 "Amiri Quran",serif}.g small:not(.open),.r .a:not(.open){filter:blur(6px)}
+/* iPhone layout: keep the existing palette, improve density and touch targets */
+@media(max-width:430px){
+ body{padding-left:12px;padding-right:12px;padding-bottom:calc(24px + env(safe-area-inset-bottom));}
+ h1{font-size:1.75rem;margin:.55em 0 .7em;}
+ h2{font-size:1.22rem;line-height:1.25;margin:.45em 0 .6em;}
+ .c{padding:12px;margin:9px 0;border-radius:14px;}
+ .big{border-top-width:5px;}
+ .row{gap:7px;margin:7px 0;}
+ button,select,input{padding:9px 11px;min-height:42px;}
+ button{max-width:100%;}
+ input[type=date]{max-width:100%;}
+ .ar{font-size:30px;line-height:2.05;}
+ progress{height:8px;}
+ .repeat-list{margin:8px 0;}
+ .repeat-list summary{cursor:pointer;color:var(--acc);font-weight:600;padding:7px 0;}
+ .repeat-list p{margin:6px 0;overflow-wrap:anywhere;}
+}
+</style></head><body><main id="app">Загрузка…</main><script>
 const $=s=>document.querySelector(s),app=$('#app'),API='https://api.quran.com/api/v4';
 let S={st:{},rd:{},last:{h:'86:1',r:'107:1'},cur:{h:86,r:107},rv:{},cards:{},next:{h:'',r:''}};
 try{if(localStorage.q&&!localStorage.qbak)localStorage.qbak=localStorage.q}catch(e){}
@@ -46,7 +64,7 @@ async function home(){leave();cClose();player.pause();const ch=await chapters(),
 const card=(m,title,sub)=>{const c=ch.find(x=>x.id==S.cur[m]),done=ch.reduce((a,x)=>a+count(x.id,m),0);return`<div class="c big ${m=='r'?'r':''}"><h2>${title}</h2><p class="m">${sub}</p><p>${c.n}, последний аят ${esc(S.last[m])}</p><progress max="${total}" value="${done}"></progress><p class="m">${done} из ${total} аятов 30-го джуза</p><div class="row"><button class="p" onclick="open_('${m}',${c.id})">Продолжить обучение</button>${m=='r'?'<button onclick="catalog()">Уроки тафсира</button>':''}</div><label class="m">Следующее занятие <input type="date" value="${S.next[m]}" onchange="S.next['${m}']=this.value;save()"></label><div class="row"><select aria-label="Другая сура" onchange="open_('${m}',+this.value)"><option>Другая сура</option>${ch.map(x=>`<option value="${x.id}">${x.id}. ${x.n}</option>`).join('')}</select></div></div>`};
 
 const D=dueKeys(),late=D.filter(k=>dueDate(k)<today()),by={};D.forEach(k=>{const[c,a]=k.split(':');(by[c]||=[]).push(+a)});
-app.innerHTML=`<h1>30-й джуз</h1>${planCard()}<div class="c big"><h2>Повторить сегодня: ${D.length}</h2><p class="m">Просрочено: ${late.length}. Выучено: ${Object.keys(S.st).filter(k=>S.st[k]==2&&!secured(k)).length}, закреплено: ${Object.keys(S.st).filter(secured).length}</p>${Object.entries(by).map(([c,l])=>`<p>${ch.find(x=>x.id==c).n}: аяты ${l.sort((a,b)=>a-b).join(', ')}</p>`).join('')||'<p class="m">На сегодня всё.</p>'}<div class="row">${D.length?`<button class="p" onclick="start('R')">Общее повторение</button>`:''}<button onclick="cal()">Календарь</button></div></div>${card('h','Хифз','Заучивание')}${card('r','Чтение и тафсир','Текст, перевод, грамматика и понимание')}
+app.innerHTML=`<h1>30-й джуз</h1>${planCard()}<div class="c big"><h2>Повторить сегодня: ${D.length}</h2><p class="m">Просрочено: ${late.length}. Выучено: ${Object.keys(S.st).filter(k=>S.st[k]==2&&!secured(k)).length}, закреплено: ${Object.keys(S.st).filter(secured).length}</p>${D.length?`<details class="repeat-list"><summary>Показать список аятов (${D.length})</summary>${Object.entries(by).map(([c,l])=>`<p>${ch.find(x=>x.id==c).n}: аяты ${l.sort((a,b)=>a-b).join(', ')}</p>`).join('')}</details>`:'<p class="m">На сегодня всё.</p>'}<div class="row">${D.length?`<button class="p" onclick="start('R')">Общее повторение</button>`:''}<button onclick="cal()">Календарь</button></div></div>${card('h','Хифз','Заучивание')}${card('r','Чтение и тафсир','Текст, перевод, грамматика и понимание')}
 <div class="row"><button class="p" onclick="check(S.cur.h)">Проверить себя</button><button onclick="stats()">Статистика хифза</button><button onclick="insights()">Цели и отчёты</button></div>
 <div class="row"><button onclick="pages()">Мои учебные страницы</button><button onclick="cards()">Карточки (${Object.keys(S.cards).length})</button><button onclick="exp()">Экспорт прогресса</button><label class="m">Импорт прогресса <input type="file" accept=".json,application/json" onchange="load(this.files[0])"></label></div>`}
 let trh=false,V=[],mode='h',sura=0,hid=false;
