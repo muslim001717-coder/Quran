@@ -645,10 +645,10 @@ test('incomplete legacy journal does not erase an existing progress snapshot', (
 
 function dailyHardLimit(reviewCount) {
   const start = html.indexOf('function dailyHardLimit(');
-  const end = html.indexOf('\\nfunction dayPlan()', start);
+  const end = html.indexOf('\nfunction dayPlan()', start);
   if (start < 0 || end < 0) throw new Error('Cannot locate dailyHardLimit() in index.html');
   const ctx = {};
-  vm.runInNewContext(html.slice(start, end) + '\\nthis.limit = dailyHardLimit;', ctx);
+  vm.runInNewContext(html.slice(start, end) + '\nthis.limit = dailyHardLimit;', ctx);
   return ctx.limit(reviewCount);
 }
 
