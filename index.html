@@ -55,6 +55,41 @@ progress{width:100%;accent-color:var(--acc)}h1,h2{line-height:1.2}
  .verse-actions button,.verse-actions select{flex-basis:100%;}
  .surah-title .ar{font-size:25px;}
 }
+
+/* Secondary screens: balanced mobile spacing and readable controls */
+@media(max-width:430px){
+ .screen-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+ .screen-head>b{font-size:1.08rem;line-height:1.3;}
+ .c h2{font-size:1.18rem;}
+ .c p{line-height:1.45;}
+ .c progress{margin:4px 0;}
+ .c input:not([type=file]),.c select{max-width:100%;min-width:0;}
+ #find{width:100%;box-sizing:border-box;min-height:44px;margin:8px 0;}
+ [id="l"]>.c{display:grid;gap:8px;}
+ [id="l"]>.c .ar{font-size:27px;line-height:1.7;overflow-wrap:anywhere;}
+ [id="l"]>.c input{width:100%;box-sizing:border-box;}
+ [id="l"]>.c .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+ [id="l"]>.c .row button{width:100%;min-width:0;}
+ .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;}
+ .calendar-grid button{min-width:0;min-height:48px;padding:5px 1px;font-size:12px;line-height:1.25;overflow:hidden;}
+ .calendar-grid .m{font-size:11px;}
+ .calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+ .calendar-nav b{text-align:center;flex:1;text-transform:capitalize;}
+ .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .stat-grid .stat{border:1px solid var(--line);border-radius:11px;padding:10px;min-width:0;}
+ .stat strong{display:block;font-size:1.25rem;line-height:1.3;overflow-wrap:anywhere;}
+ .stat span{display:block;color:var(--mute);font-size:13px;line-height:1.35;}
+ .compact-list{margin:8px 0;}
+ .compact-list summary{padding:10px 2px;min-height:24px;color:var(--acc);font-weight:650;cursor:pointer;}
+ .compact-list[open] summary{margin-bottom:6px;border-bottom:1px solid var(--line);}
+ .compact-list p{margin:7px 0;}
+ .page-preview{width:100%;height:auto;max-height:70vh;object-fit:contain;border-radius:9px;}
+}
+@media(max-width:360px){
+ .stat-grid{grid-template-columns:1fr 1fr;gap:6px;}
+ .stat-grid .stat{padding:8px;}
+ .calendar-grid{gap:2px;}
+}
 </style></head><body><main id="app">Загрузка…</main><script>
 const $=s=>document.querySelector(s),app=$('#app'),API='https://api.quran.com/api/v4';
 let S={st:{},rd:{},last:{h:'86:1',r:'107:1'},cur:{h:86,r:107},rv:{},cards:{},next:{h:'',r:''}};
@@ -162,7 +197,7 @@ function cPop(w,src){w=clean(w);if(!w)return;cClose();S.cards||={};const same=S.
 d.innerHTML=`<div class="ar">${esc(w)}</div>${near?`<p>${same?'Это слово уже есть':'Есть похожее (отличаются огласовки)'}: <b dir="rtl">${esc(near)}</b>, ${esc(S.cards[near])}</p><button class="p" id="op">Открыть карточку</button>`:''}${same?'':`<p><input id="tr" placeholder="Ваш перевод"></p><button class="p" id="ad">${near?'Добавить отдельно':'Добавить в карточки'}</button>`} <button id="no">Отмена</button>`;
 document.body.append(d);if(same){addSrc(w,src);save()}$('#no').onclick=cClose;if(near)$('#op').onclick=()=>cards(near);if(!same)$('#ad').onclick=()=>{const r=$('#tr').value.trim();if(!r)return $('#tr').focus();S.cards[w]=r;addSrc(w,src);save();cClose()}}
 function cPut(w,r,src){S.cards||={};if(S.cards[w]!==undefined&&S.cards[w]!==r){cPop(w,src);return false}S.cards[w]=r;addSrc(w,src);save();return true}
-function cards(q=''){leave();cClose();S.cards||={};app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>Мои слова</b><button class="p" onclick="review()">Повторять</button></div><input id="find" placeholder="Поиск по-арабски или по-русски" oninput="cList()"><p class="m" id="cnt"></p><div id="l"></div><p><button onclick="oldCopy()">Сохранить копию данных до обновления</button></p>`;$('#find').value=q;cList()}
+function cards(q=''){leave();cClose();S.cards||={};app.innerHTML=`<div class="row screen-head"><button onclick="home()">Назад</button><b>Мои слова</b><button class="p" onclick="review()">Повторять</button></div><input id="find" placeholder="Поиск по-арабски или по-русски" oninput="cList()"><p class="m" id="cnt"></p><div id="l"></div><p><button onclick="oldCopy()">Сохранить копию данных до обновления</button></p>`;$('#find').value=q;cList()}
 function cList(){const f=$('#find').value.trim().toLowerCase(),ar=/[\u0600-\u06FF]/.test(f),a=Object.keys(S.cards).filter(w=>!f||(ar&&bare(w).includes(bare(f)))||String(S.cards[w]).toLowerCase().includes(f));$('#cnt').textContent='Карточек: '+a.length;
 $('#l').innerHTML=a.map(w=>{const m=S.cardMeta?.[w]||{src:[]};return`<div class="c" data-w="${esc(w)}"><div class="ar">${esc(w)}</div><input value="${esc(S.cards[w])}"><p class="m">${esc(m.src.join('; ')||'источник не записан')}${m.date?'. Добавлено '+m.date:''}</p><div class="row"><button onclick="cDo(this,'edit')">Сохранить перевод</button><button onclick="cDo(this,'known')">${m.known?'Изучено ✓':'Отметить изученным'}</button><button onclick="cDo(this,'del')">Удалить</button></div></div>`}).join('')}
 function cDo(b,a){const c=b.closest('[data-w]'),w=c.dataset.w;if(a=='edit'){const r=c.querySelector('input').value.trim();if(!r)return;S.cards[w]=r;save();b.textContent='Сохранено ✓';return}if(a=='known')meta(w).known=!meta(w).known;else{if(b.textContent!='Точно удалить'){b.textContent='Точно удалить';return}delete S.cards[w];delete S.cardMeta?.[w]}save();cList()}
@@ -309,9 +344,9 @@ let mon;const iso=d=>d.toLocaleDateString('sv');
 function day(d){const t=today(),done=[],miss=[],plan=[];for(const[k,l]of Object.entries(S.log)){if(l.some(x=>x.type!=='manual'&&x.d==d))done.push(k);if(l.some(x=>x.type!=='manual'&&x.plan==d&&x.d>d))miss.push(k)}
 if(d==t)plan.push(...dueKeys());else for(const[k,x]of Object.entries(S.chk||{})){if(x.due==d)(d<t?miss:plan).push(k);else if(d==today(1)&&x.g==3&&x.d==t)plan.push(k)}if(d!=t)for(const[k,p]of Object.entries(S.plan||{}))if(p==d)(d<t?miss:plan).push(k);return{done,miss:[...new Set(miss)],plan}}
 function cal(shift=0){stopRec();mon||=new Date();mon=new Date(mon.getFullYear(),mon.getMonth()+shift,1);const y=mon.getFullYear(),m=mon.getMonth(),n=new Date(y,m+1,0).getDate();
-let cells='<span></span>'.repeat((mon.getDay()+6)%7);for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i)),x=day(d);cells+=`<button style="padding:6px 0;font-size:13px;${d==today()?'border-color:var(--acc);border-width:2px':''}" onclick="pickDay('${d}')"><b>${i}</b><br>${x.plan.length||'&nbsp;'}<br>${x.done.length?'✓':''}${x.miss.length?'<span style="color:var(--gold)">!</span>':''}&nbsp;</button>`}
-app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>Календарь повторений</b></div><div class="row"><button onclick="cal(-1)">‹</button><b>${mon.toLocaleDateString('ru',{month:'long',year:'numeric'})}</b><button onclick="cal(1)">›</button></div>
-<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w=>`<span class="m">${w}</span>`).join('')}${cells}</div><p class="m">Число: запланировано аятов. ✓ выполнено, ! пропущено.</p><div id="dd"></div>`}
+let cells='<span></span>'.repeat((mon.getDay()+6)%7);for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i)),x=day(d);cells+=`<button class="calendar-day" style="${d==today()?'border-color:var(--acc);border-width:2px':''}" onclick="pickDay('${d}')"><b>${i}</b><br>${x.plan.length||'&nbsp;'}<br>${x.done.length?'✓':''}${x.miss.length?'<span style="color:var(--gold)">!</span>':''}&nbsp;</button>`}
+app.innerHTML=`<div class="row screen-head"><button onclick="home()">Назад</button><b>Календарь повторений</b></div><div class="calendar-nav"><button onclick="cal(-1)">‹</button><b>${mon.toLocaleDateString('ru',{month:'long',year:'numeric'})}</b><button onclick="cal(1)">›</button></div>
+<div class="calendar-grid">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w=>`<span class="m">${w}</span>`).join('')}${cells}</div><p class="m">Число: запланировано аятов. ✓ выполнено, ! пропущено.</p><div id="dd"></div>`}
 function pickDay(d){const x=day(d),sec=(t,l)=>l.length?`<p><b>${t}</b></p><div class="row">${l.map(k=>`<button onclick="story('${k}')">${k}</button>`).join('')}</div>`:'';
 $('#dd').innerHTML=`<div class="c"><h2>${d}</h2>${sec('Повторить',x.plan)+sec('Выполнено',x.done)+sec('Пропущено',x.miss)||'<p class="m">Ничего нет.</p>'}<div id="st"></div></div>`}
 function story(k){const x=S.chk?.[k];$('#st').innerHTML=`<p><b>Аят ${k}</b><br><span class="m">${level(k)}${x?.was?', был закреплён до '+x.was:''}. Проверок: ${x?.n||0}. Следующее повторение: ${dueDate(k)||'не задано'}</span></p>`+(S.log[k]||[]).slice().reverse().map(h=>`<p class="m">${h.d}: ${G[h.g]}, затем ${h.due}</p>`).join('')}
@@ -345,14 +380,14 @@ return {votes,early:early.size};
 }
 function totals(){const t=today(),e=Object.entries(S.log||{}).map(([k,l])=>[k,gradeEvents(l)]),days=new Set(e.flatMap(x=>x[1].map(h=>h.d))),r=retentionSummary(S.log),D=dueKeys();let streak=0;for(let i=days.has(t)?0:1;days.has(today(-i));i++)streak++;
 return[['Выучено, ещё не закреплено',Object.keys(S.st).filter(k=>S.st[k]==2&&!secured(k)).length],['Закреплено',Object.keys(S.st).filter(secured).length],['Ожидают повторения',D.length],['Повторено сегодня',e.filter(x=>x[1].some(h=>h.d==t)&&x[1][0].d!=t).length],['Просрочено',D.filter(k=>dueDate(k)<t).length],['Успешность плановых повторений (один аят, один голос)',r.votes.length?Math.round(r.votes.filter(h=>h.g<2).length*100/r.votes.length)+'% из '+r.votes.length:'пока нет плановых повторений'],['Ранние проверки (не входят в процент)',r.early],['Дней занятий всего',days.size],['Дней подряд',streak]].map(([a,b])=>`<p>${a}: ${b}</p>`).join('')}
-async function insights(){stopRec();const ch=await chapters(),goal=+(S.settings?.monthlyGoal||30),done=monthlyProgress(),w=weeklyReport();app.innerHTML='<div class="row"><button onclick="home()">Назад</button><b>Цели и отчёты</b></div><div class="c"><h2>Карта прогресса 30-го джуза</h2>'+progressMap(ch)+'</div><div class="c"><h2>Цель на месяц</h2><p>Количество разных аятов с успешной оценкой в этом месяце.</p><label>Цель <input id="monthlyGoal" type="number" min="1" max="500" value="'+goal+'" style="width:5em"></label><button class="p" onclick="S.settings||={};S.settings.monthlyGoal=Math.max(1,Math.min(500,+document.getElementById(\'monthlyGoal\').value||30));save();insights()">Сохранить</button><p>'+done+' из '+goal+' аятов</p><progress max="'+goal+'" value="'+Math.min(done,goal)+'"></progress></div><div class="c"><h2>Отчёт за 7 дней</h2><p>Дней с проверками: '+w.sessions+' из 7</p><p>Разных аятов проверено: '+w.total+'</p><p>Аятов с успешной оценкой: '+w.ok+'</p>'+w.days.map(x=>'<p class="m">'+x.d+': '+x.n+' аятов</p>').join('')+'</div>'}
+async function insights(){stopRec();const ch=await chapters(),goal=+(S.settings?.monthlyGoal||30),done=monthlyProgress(),w=weeklyReport();app.innerHTML='<div class="row screen-head"><button onclick="home()">Назад</button><b>Цели и отчёты</b></div><details class="c compact-list"><summary>Карта прогресса 30-го джуза</summary>'+progressMap(ch)+'</details><div class="c"><h2>Цель на месяц</h2><p>Количество разных аятов с успешной оценкой в этом месяце.</p><label>Цель <input id="monthlyGoal" type="number" min="1" max="500" value="'+goal+'" style="width:5em"></label><button class="p" onclick="S.settings||={};S.settings.monthlyGoal=Math.max(1,Math.min(500,+document.getElementById(\'monthlyGoal\').value||30));save();insights()">Сохранить</button><p>'+done+' из '+goal+' аятов</p><progress max="'+goal+'" value="'+Math.min(done,goal)+'"></progress></div><div class="c"><h2>Отчёт за 7 дней</h2><p>Дней с проверками: '+w.sessions+' из 7</p><p>Разных аятов проверено: '+w.total+'</p><p>Аятов с успешной оценкой: '+w.ok+'</p>'+w.days.map(x=>'<p class="m">'+x.d+': '+x.n+' аятов</p>').join('')+'</div>'}
 async function stats(){stopRec();const ch=await chapters(),a=Object.entries(S.chk||{}),name=k=>ch.find(c=>c.id==k.split(':')[0]).n+' '+k,c=g=>a.filter(x=>x[1].g==g).length,hard=a.filter(x=>x[1].e).sort((x,y)=>y[1].e-x[1].e).slice(0,10),gradeLog=Object.values(S.log||{}).flatMap(gradeEvents),last=gradeLog.map(h=>h.d).sort().pop(),checks=gradeLog.length,list=dueKeys(),audit=progressAudit(S.log,S.chk,S.st);
-app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>Статистика хифза</b></div><div class="c"><p>Проверено аятов: ${a.length}</p><p>Всего проверок: ${checks}</p><p>Текущая оценка аятов</p>${G.map((g,i)=>`<p>${g}: ${c(i)}</p>`).join('')}<p>Последняя проверка: ${last||'ещё не было'}</p></div>
-<div class="c"><h2>Закрепление</h2>${totals()}</div><div class="c"><h2>Проверка целостности данных</h2><p>${audit.length?'Найдено расхождений: '+audit.length:'Противоречий по проверяемым полям не найдено.'}</p>${audit.slice(0,20).map(z=>`<p>${name(z.k)} — ${z.field}: сохранено ${z.stored??'нет'}, по журналу ${z.actual??'нет'}</p>`).join('')}${audit.length>20?`<p class="m">Показаны первые 20.</p>`:''}<p class="m">Проверка только выявляет расхождения и ничего автоматически не исправляет.</p></div>
-<div class="c"><h2>Завершённые циклы</h2>${(S.hist||[]).slice().reverse().map(h=>`<p>${ch.find(c=>c.id==h.s).n}, ${M[h.m]}, цикл ${h.c} (${h.d})<br><span class="m">${G.map((g,i)=>g+': '+h.res[i]).join(', ')}</span></p>`).join('')||'<p class="m">Пока нет.</p>'}</div>
-<div class="c"><h2>Самые трудные</h2>${hard.map(([k,x])=>`<p>${name(k)}: ошибок ${x.e}, проверялся ${x.d}</p>`).join('')||'<p class="m">Пока нет.</p>'}</div>
-<div class="c"><h2>Повторить сейчас</h2>${list.map(k=>`<p>${name(k)}</p>`).join('')||'<p class="m">Нечего повторять.</p>'}</div>`}
-async function pages(){const l=await get('pages')||[];app.innerHTML=`<div class="row"><button onclick="home()">Назад</button><b>Учебные страницы</b></div><input type="file" accept="image/*,application/pdf" multiple onchange="add(this.files)">${l.map((p,i)=>{const u=URL.createObjectURL(p.f);return`<div class="c"><p class="m">${esc(p.f.name)}, ${p.d}</p>${p.f.type.startsWith('image')?`<img src="${u}" style="width:100%">`:`<a href="${u}" target="_blank">Открыть PDF</a>`}<div class="row"><button onclick="del(${i},this)">Удалить</button></div></div>`}).join('')}`}
+app.innerHTML=`<div class="row screen-head"><button onclick="home()">Назад</button><b>Статистика хифза</b></div><div class="c"><div class="stat-grid"><div class="stat"><strong>${a.length}</strong><span>Проверено аятов</span></div><div class="stat"><strong>${checks}</strong><span>Всего проверок</span></div>${G.map((g,i)=>`<div class="stat"><strong>${c(i)}</strong><span>${g}</span></div>`).join('')}</div><p class="m">Последняя проверка: ${last||'ещё не было'}</p></div>
+<div class="c"><h2>Закрепление</h2>${totals()}</div><details class="c compact-list"><summary>Проверка целостности данных</summary><p>${audit.length?'Найдено расхождений: '+audit.length:'Противоречий по проверяемым полям не найдено.'}</p>${audit.slice(0,20).map(z=>`<p>${name(z.k)} — ${z.field}: сохранено ${z.stored??'нет'}, по журналу ${z.actual??'нет'}</p>`).join('')}${audit.length>20?`<p class="m">Показаны первые 20.</p>`:''}<p class="m">Проверка только выявляет расхождения и ничего автоматически не исправляет.</p></details>
+<details class="c compact-list"><summary>Завершённые циклы</summary>${(S.hist||[]).slice().reverse().map(h=>`<p>${ch.find(c=>c.id==h.s).n}, ${M[h.m]}, цикл ${h.c} (${h.d})<br><span class="m">${G.map((g,i)=>g+': '+h.res[i]).join(', ')}</span></p>`).join('')||'<p class="m">Пока нет.</p>'}</details>
+<details class="c compact-list"><summary>Самые трудные аяты</summary>${hard.map(([k,x])=>`<p>${name(k)}: ошибок ${x.e}, проверялся ${x.d}</p>`).join('')||'<p class="m">Пока нет.</p>'}</details>
+<details class="c compact-list"><summary>Повторить сейчас (${list.length})</summary>${list.map(k=>`<p>${name(k)}</p>`).join('')||'<p class="m">Нечего повторять.</p>'}</details>`}
+async function pages(){const l=await get('pages')||[];app.innerHTML=`<div class="row screen-head"><button onclick="home()">Назад</button><b>Учебные страницы</b></div><input type="file" accept="image/*,application/pdf" multiple onchange="add(this.files)">${l.map((p,i)=>{const u=URL.createObjectURL(p.f);return`<div class="c"><p class="m">${esc(p.f.name)}, ${p.d}</p>${p.f.type.startsWith('image')?`<img class="page-preview" src="${u}">`:`<a href="${u}" target="_blank">Открыть PDF</a>`}<div class="row"><button onclick="del(${i},this)">Удалить</button></div></div>`}).join('')}`}
 async function add(files){const l=await get('pages')||[];for(const f of files)l.push({f,d:today()});await put('pages',l);pages()}
 async function del(i,b){if(b.textContent=='Удалить'){b.textContent='Точно удалить';return}const l=await get('pages');l.splice(i,1);await put('pages',l);pages()}
 let deck=[],di=0;function review(){deck=Object.keys(S.cards).filter(k=>!S.cardMeta?.[k]?.known).sort(()=>Math.random()-.5);di=0;card_()}
