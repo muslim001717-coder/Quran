@@ -91,8 +91,9 @@ y.innerHTML=`<div class="row"><input id="pa${i}" dir="rtl" aria-label="Слов�
 function add1(i){const a=$('#pa'+i).value.trim(),r=$('#pr'+i).value.trim();if(!a||!r){$('#pr'+i).focus();return}if(!cPut(a,r,'Аль-Маун, урок, фрагмент '+(i+1)))return;$('#y'+i).innerHTML='<p class="m">Добавлено в карточки ✓</p>'}
 function own(){const a=$('#ka').value.trim(),r=$('#kr').value.trim();if(a&&r&&cPut(a,r,'Аль-Маун, урок')){$('#ka').value=$('#kr').value=''}}
 const seen=k=>!!S.log?.[k]?.some(h=>h.d==today()),isNew=k=>!S.chk?.[k]&&!S.plan?.[k]&&(S.st[k]||0)<2,uniq=l=>[...new Set(l)],order=(a,b)=>a.split(':')[0]-b.split(':')[0]||a.split(':')[1]-b.split(':')[1];
+function dailyHardLimit(reviewCount){return Math.max(0,5-Math.max(0,Math.ceil((reviewCount-8)/2)))}
 function dayPlan(){let p=S.today;if(!p||p.d!=today()){const rev=dueKeys(),carry=(p?.new||[]).filter(k=>isNew(k)&&!rev.includes(k));
-const hard=Object.entries(S.chk||{}).filter(([k,x])=>x.e&&!secured(k)&&!rev.includes(k)&&!seen(k)).sort((a,b)=>b[1].e-a[1].e).slice(0,10).map(x=>x[0]);p=S.today={d:today(),rev,hard,new:carry,ok:[],heard:false}}
+const hard=Object.entries(S.chk||{}).filter(([k,x])=>x.e&&!secured(k)&&!rev.includes(k)&&!seen(k)).sort((a,b)=>b[1].e-a[1].e).slice(0,dailyHardLimit(rev.length)).map(x=>x[0]);p=S.today={d:today(),rev,hard,new:carry,ok:[],heard:false}}
 p.hard=p.hard.filter(k=>seen(k)||!isDue(k));p.rev=uniq([...p.rev,...dueKeys()]).filter(k=>!p.hard.includes(k)&&(seen(k)||isDue(k)));p.new=p.new.filter(k=>isNew(k)&&!p.rev.includes(k));save();return p}
 function counts(){const p=dayPlan(),all=p.new.length+p.ok.length,extra=Math.max(0,Math.ceil(p.rev.filter(k=>!seen(k)).length/2)-8);
 return[['Повторение по расписанию',p.rev.filter(seen).length,p.rev.length,8+extra],['Сложные аяты',p.hard.filter(seen).length,p.hard.length,Math.max(0,5-Math.max(0,extra-5))],['Новые аяты',(p.heard?p.new.length:0)+p.ok.length,all,Math.max(0,5-extra)],['Итоговая проверка новых',p.ok.length,all,2]]}
