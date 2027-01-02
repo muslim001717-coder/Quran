@@ -677,3 +677,20 @@ test('daily plan adjusts optional hard verses to the selected session duration',
   assert.equal(dailyHardLimit(12, 15), 0);
   assert.equal(dailyHardLimit(12, 30), 6);
 });
+
+
+test('new hifz practice modes are wired into the sura screen', () => {
+  assert.match(html, /Повторить всю суру/);
+  assert.match(html, /Связки аятов/);
+  assert.match(html, /function startFullSura\(/);
+  assert.match(html, /function startLinks\(/);
+  assert.match(html, /linkContext/);
+});
+
+test('progress map, monthly goal and weekly report are available', () => {
+  assert.match(html, /function progressMap\(/);
+  assert.match(html, /function monthlyProgress\(/);
+  assert.match(html, /function weeklyReport\(/);
+  assert.match(html, /function insights\(/);
+  assert.match(html, /Цели и отчёты/);
+});
