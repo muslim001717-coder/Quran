@@ -641,3 +641,29 @@ test('incomplete legacy journal does not erase an existing progress snapshot', (
   assert.equal(merged.chk['86:1'].n,2);
   assert.deepEqual(Array.from(merged.chk['86:1'].ok),['2026-12-01','2026-12-08']);
 });
+
+
+function dailyHardLimit(reviewCount) {
+  const start = html.indexOf('function dailyHardLimit(');
+  const end = html.indexOf('\\nfunction dayPlan()', start);
+  if (start < 0 || end < 0) throw new Error('Cannot locate dailyHardLimit() in index.html');
+  const ctx = {};
+  vm.runInNewContext(html.slice(start, end) + '\\nthis.limit = dailyHardLimit;', ctx);
+  return ctx.limit(reviewCount);
+}
+
+test('daily plan keeps up to five hard verses on light review days', () => {
+  assert.equal(dailyHardLimit(0), 5);
+  assert.equal(dailyHardLimit(8), 5);
+});
+
+test('daily plan reduces optional hard verses as scheduled reviews increase', () => {
+  assert.equal(dailyHardLimit(9), 4);
+  assert.equal(dailyHardLimit(12), 3);
+  assert.equal(dailyHardLimit(16), 1);
+  assert.equal(dailyHardLimit(18), 0);
+});
+
+test('daily hard-verse limit never postpones scheduled reviews', () => {
+  assert.equal(dailyHardLimit(30), 0);
+});
