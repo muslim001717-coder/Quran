@@ -694,3 +694,46 @@ test('progress map, monthly goal and weekly report are available', () => {
   assert.match(html, /function insights\(/);
   assert.match(html, /Цели и отчёты/);
 });
+
+function extractedFunction(name, nextName, context) {
+  const start = html.indexOf('function ' + name + '(');
+  const end = html.indexOf('\nfunction ' + nextName + '(', start);
+  if (start < 0 || end < 0) throw new Error('Cannot locate ' + name);
+  const ctx = context || {};
+  vm.runInNewContext(html.slice(start, end) + '\nthis.fn = ' + name + ';', ctx);
+  return { fn: ctx.fn, ctx };
+}
+
+test('monthly goal counts unique verses with effective successful planned reviews only', () => {
+  const { fn } = extractedFunction('monthlyProgress', 'weeklyReport', {
+    today: () => '2027-01-02',
+    S: { log: {
+      '86:1': [{ type: 'grade', d: '2027-01-01', g: 0, effective: true }],
+      '86:2': [{ type: 'grade', d: '2027-01-01', g: 0, plan: '2027-01-03' }],
+      '86:3': [{ type: 'grade', d: '2027-01-01', g: 2, effective: true }],
+      '86:4': [{ type: 'grade', d: '2026-12-31', g: 0, effective: true }]
+    } },
+    gradeEvents: l => l.filter(x => x.type !== 'manual')
+  });
+  assert.equal(fn(), 1);
+});
+
+test('weekly report counts distinct verses and active days', () => {
+  const { fn } = extractedFunction('weeklyReport', 'progressMap', {
+    today: n => {
+      const d = new Date('2027-01-07T12:00:00');
+      d.setDate(d.getDate() + n);
+      return d.toLocaleDateString('sv');
+    },
+    S: { log: {
+      '86:1': [{ type: 'grade', d: '2027-01-02', g: 0 }],
+      '86:2': [{ type: 'grade', d: '2027-01-02', g: 1 }],
+      '86:3': [{ type: 'grade', d: '2027-01-05', g: 2 }]
+    } },
+    gradeEvents: l => l.filter(x => x.type !== 'manual')
+  });
+  const report = fn();
+  assert.equal(report.sessions, 2);
+  assert.equal(report.total, 3);
+  assert.equal(report.ok, 2);
+});
